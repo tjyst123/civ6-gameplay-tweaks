@@ -408,7 +408,15 @@ local function StepAutoRailroadUnit(pUnit)
                 RouteBuilder.SetRouteType(curPlot, RAILROAD_INDEX)
             end
             RouteBuilder.SetRoutePillaged(curPlot, false)
-            UnitManager.ChangeMovesRemaining(pUnit, -1)
+
+            -- 手动铺铁路会清空全部剩余移动力；铺完当前格后结束本回合，
+            -- 避免用剩余移动力去走下一格时被误判为“道路受阻”。
+            local movesAfterBuild = pUnit:GetMovesRemaining()
+            if movesAfterBuild > 0 then
+                UnitManager.ChangeMovesRemaining(pUnit, -movesAfterBuild)
+            end
+            UnitManager.FinishMoves(pUnit)
+            return
         end
 
         if curIdx >= #pathPlots then
@@ -464,6 +472,15 @@ local function StepAutoRailroadUnit(pUnit)
         local moveCost = EstimateStepMovementCost(curPlot, nextPlot, movesLeft)
         local dist = Map.GetPlotDistance(curPlot:GetX(), curPlot:GetY(), nextPlot:GetX(), nextPlot:GetY())
         local movesBefore = pUnit:GetMovesRemaining()
+        if movesBefore + 0.001 < moveCost then
+            -- 移动力不足时暂停，不要把它误判成道路阻断。
+            if movesBefore > 0 then
+                UnitManager.ChangeMovesRemaining(pUnit, -movesBefore)
+            end
+            UnitManager.FinishMoves(pUnit)
+            ShowPausedTextOncePerTurn(playerID, pUnit, "LOC_CGT_ACTION_NEED_MOVES")
+            return
+        end
 
         -- Advance persisted step index before moving so synchronous or deferred
         -- UnitMoved/UnitTeleported handlers recognize the unit at its expected step.
@@ -475,8 +492,9 @@ local function StepAutoRailroadUnit(pUnit)
         end
 
         if pUnit:GetX() ~= nextPlot:GetX() or pUnit:GetY() ~= nextPlot:GetY() then
-            ClearRailroadJob(pUnit)
-            ShowWorldTextForHuman(playerID, pUnit, "LOC_CGT_WORLDTEXT_RR_BLOCKED")
+            -- 移动失败可能是移动力不足、临时占位等原因；暂停等待，不要直接取消任务。
+            UnitManager.FinishMoves(pUnit)
+            ShowPausedTextOncePerTurn(playerID, pUnit, "LOC_CGT_ACTION_NEED_MOVES")
             return
         end
 
