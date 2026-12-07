@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Context xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="..\..\..\..\..\CivTech\Libs\ForgeUI\ForgeUI_Assets\Controls.xsd">
+  <SlideAnim ID="SlideAnim" Anchor="L,T" Start="-340,0" End="0,0" Cycle="Once" Speed="3.5" Function="OutSine" Size="parent,parent">
+    <Container ID="TransferChooser" Offset="-3,54" Size="320,parent-54" ConsumeAllMouse="1">
+      <Stack ID="TransferChooserStack" StackGrowth="Bottom">
+        <!-- Header Container -->
+        <Grid ID="TransferChooserHeader" Size="parent-4,175" Texture="DestinationChooser_CurrentSlot" SliceStart="0,0" SliceCorner="30,30" SliceSize="250,42" SliceTextureSize="309,172">
+          <!-- City Banner (positioned below HeaderBannerGrid) -->
+          <Grid ID="BannerBase" Anchor="C,T" Offset="0,42" Size="270,33" Texture="CityPanel_BannerBase" SliceCorner="20,10" SliceSize="160,1" SliceTextureSize="199,33" Color="150,170,100,255">
+            <Image ID="OriginCivIcon" Anchor="L,C" Size="22,22" Offset="10,-4" Icon="ICON_CIVILIZATION_UNKNOWN" IconSize="22" />
+            <Grid ID="BannerDarker" Anchor="L,T" Offset="4,2" Size="parent-8,parent-10" Texture="CityPanel_BannerDarker" SliceCorner="95,10" SliceSize="1,1" SliceTextureSize="191,23" Color="0,0,0,100" />
+            <Grid ID="BannerLighter" Anchor="L,T" Offset="4,2" Size="parent-8,parent-10" Texture="CityPanel_BannerLighter" SliceCorner="95,10" SliceSize="1,1" SliceTextureSize="191,23" Color="255,255,255,255" />
+            <Grid Anchor="L,T" Offset="6,2" Size="parent-10,parent-8" Texture="CityPanel_BannerNone" SliceCorner="70,10" SliceSize="1,1" SliceTextureSize="179,20" Color="255,0,0,255" />
+            <Label ID="CityName" Anchor="L,C" Offset="40,-2" Style="FontFlair16" FontStyle="Stroke" EffectColor="0,0,0,25" String="$CityName$" SmallCaps="20" SmallCapsType="EveryWord" TruncateWidth="210" />
+          </Grid>
+
+          <!-- Status Message -->
+          <Container Size="parent,parent" Offset="0,18">
+            <Label ID="StatusMessage" Size="260,50" Anchor="C,C" Style="FontNormal16" Color="0,0,0,150" WrapWidth="250" String="LOC_CGT_TRANSFER_SELECT_PROMPT" />
+          </Container>
+
+          <!-- Confirm Button -->
+          <GridButton ID="ConfirmTransferButton" Size="parent-35,26" Offset="0,14" Anchor="C,B" String="LOC_CGT_TRANSFER_CONFIRM_BUTTON" Style="FontFlair14" FontStyle="Shadows" EffectColor="0,0,0,255" TextOffset="0,2" SmallCaps="20" SmallCapsType="EveryWord">
+            <GridData Texture="Controls_ConfirmSmall" StateOffsetIncrement="0,26" SliceCorner="26,13" SliceSize="2,2" SliceTextureSize="51,26" />
+          </GridButton>
+        </Grid>
+
+        <!-- Body Container -->
+        <Grid ID="TransferChooserBody" Size="parent,parent-177" Anchor="L,T" Offset="0,0" Texture="Controls_ContainerBlue" SliceStart="0,0" SliceCorner="3,3" SliceSize="9,9" SliceTextureSize="16,16" ConsumeAllMouse="1">
+          <ScrollPanel ID="CityScrollPanel" Offset="14,12" Size="parent-28,parent-24" Vertical="1" AutoScrollBar="0">
+            <ScrollBar Anchor="R,T" Size="11,parent" AnchorSide="O,I" Offset="-2,0" Style="ScrollVerticalBar" />
+            <Stack ID="CityStack" StackGrowth="Bottom" StackPadding="4" />
+          </ScrollPanel>
+
+          <Grid Size="parent+5,10" Anchor="C,B" Offset="0,-8" Style="Divider3Grid" />
+        </Grid>
+      </Stack>
+
+      <!-- Header Banner -->
+      <Grid ID="HeaderBannerGrid" Size="325,60" Offset="3,-25" Style="HeaderBannerLeft" ConsumeAllMouse="1">
+        <Label ID="TransferHeaderText" Size="220,50" Offset="0,7" Anchor="C,T" Style="FontFlair16" Color0="0,59,77,255" SmallCaps="20" SmallCapsType="FirstOnly" String="LOC_CGT_TRANSFER_CHOOSER_TITLE" />
+        <Button ID="CloseButton" Size="32,32" Offset="10,-2" Anchor="R,T" Texture="Controls_CloseButtonAlt" />
+      </Grid>
+    </Container>
+  </SlideAnim>
+
+  <Instance Name="CityInstance">
+    <Container ID="Root" Size="286,32">
+      <GridButton ID="CityButton" Size="parent,30" Style="FontFlair16" SmallCaps="20" SmallCapsType="EveryWord" TextAnchor="L,C" TextOffset="20,0">
+        <GridData Style="ButtonLightWeightGrid" />
+        <Grid ID="SelectorBrace" Size="parent+4,parent+2" Anchor="C,C" Texture="Controls_SelectorBrace" SliceCorner="29,29" SliceSize="2,2" SliceTextureSize="62,62" Hidden="1" />
+      </GridButton>
+    </Container>
+  </Instance>
+</Context>

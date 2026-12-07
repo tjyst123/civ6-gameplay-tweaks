@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Context xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="..\..\..\..\..\CivTech\Libs\ForgeUI\ForgeUI_Assets\Controls.xsd" Style="FontNormal20">
+  <SlideAnim ID="SlideAnim" Anchor="L,T" Start="-410,0" End="0,0" Cycle="Once" Speed="3.5" Function="OutSine" Size="parent,parent">
+    <Container ID="RouteChooser" Offset="-3,54" Size="395,parent-54" ConsumeAllMouse="1">
+      <Stack StackGrowth="Bottom">
+        <!-- Top Header & Selected Route Summary -->
+        <Grid ID="TopGrid" Size="parent-4,248" Texture="DestinationChooser_CurrentSlot" SliceStart="0,0" SliceCorner="30,30" SliceSize="200,60" SliceTextureSize="308,173">
+          <!-- Selected Destination Banner (positioned below HeaderBannerGrid) -->
+          <Grid ID="BannerBase" Anchor="C,T" Offset="0,38" Size="parent-40,33" Texture="CityPanel_BannerBase" SliceCorner="20,10" SliceSize="160,1" SliceTextureSize="199,33" Color="150,170,100,255">
+            <Image ID="DestCivIcon" Anchor="L,C" Size="22,22" Offset="10,-4" Icon="ICON_CIVILIZATION_UNKNOWN" IconSize="22" />
+            <Grid ID="BannerDarker" Anchor="L,T" Offset="4,2" Size="parent-8,parent-10" Texture="CityPanel_BannerDarker" SliceCorner="95,10" SliceSize="1,1" SliceTextureSize="191,23" Color="0,0,0,100" />
+            <Grid ID="BannerLighter" Anchor="L,T" Offset="4,2" Size="parent-8,parent-10" Texture="CityPanel_BannerLighter" SliceCorner="95,10" SliceSize="1,1" SliceTextureSize="191,23" Color="255,255,255,255" />
+            <Grid Anchor="L,T" Offset="6,2" Size="parent-10,parent-8" Texture="CityPanel_BannerNone" SliceCorner="70,10" SliceSize="1,1" SliceTextureSize="179,20" Color="255,0,0,255" />
+            <Label ID="DestCityName" Anchor="L,C" Offset="40,-2" Style="FontFlair16" FontStyle="Stroke" EffectColor="0,0,0,25" String="$CityName$" SmallCaps="20" SmallCapsType="EveryWord" TruncateWidth="270" />
+          </Grid>
+
+          <!-- Route Metrics -->
+          <Stack ID="SelectedInfoStack" Anchor="C,T" Offset="0,82" Size="parent-40,100" StackGrowth="Bottom" StackPadding="4">
+            <Label ID="RouteStatsLabel" Anchor="C,T" Style="FontNormal14" Color="0,0,0,220" WrapWidth="340" String="" />
+            <Label ID="ResourceCostLabel" Anchor="C,T" Style="FontNormal14" Color="0,0,0,220" WrapWidth="340" String="" />
+            <Label ID="ResourceWarningLabel" Anchor="C,T" Style="FontNormal12" Color="180,30,30,255" WrapWidth="340" String="" Hidden="1" />
+          </Stack>
+
+          <!-- Prompt when no destination selected -->
+          <Container Size="parent,parent" Offset="0,16">
+            <Label ID="StatusMessage" Size="320,60" Anchor="C,C" Style="FontNormal16" Color="0,0,0,160" WrapWidth="310" String="LOC_CGT_RR_CHOOSER_SELECT_PROMPT" />
+          </Container>
+
+          <!-- Confirm Button -->
+          <GridButton ID="ConfirmButton" Size="parent-80,41" Offset="0,12" Anchor="C,B" String="LOC_CGT_RR_CHOOSER_CONFIRM_BUTTON" Style="FontFlair14" FontStyle="Shadows" EffectColor="0,0,0,255" TextOffset="0,2" SmallCaps="20" SmallCapsType="EveryWord">
+            <GridData Texture="Controls_Confirm" StateOffsetIncrement="0,41" SliceCorner="40,21" SliceSize="1,1" SliceTextureSize="80,41" />
+          </GridButton>
+        </Grid>
+
+        <!-- Filter Tabs & Destination List -->
+        <Grid Size="parent,parent-250" Anchor="L,T" Offset="0,0" Texture="Controls_ContainerBlue" SliceStart="0,0" SliceCorner="3,3" SliceSize="9,9" SliceTextureSize="16,16" ConsumeAllMouse="1">
+          <Stack ID="FilterStack" Anchor="C,T" Offset="0,8" StackGrowth="Right" StackPadding="4">
+            <GridButton ID="FilterAllButton" Size="112,32" Style="TabButton">
+              <GridButton ID="FilterAllSelected" Size="parent,parent" Style="TabButtonSelected" ConsumeMouseButton="0" ConsumeMouseOver="1" Hidden="1" />
+              <Label ID="FilterAllLabel" Anchor="C,C" Offset="0,1" Style="TabFont" String="LOC_CGT_RR_FILTER_ALL" />
+              <Label ID="FilterAllSelectedLabel" Anchor="C,C" Offset="0,1" Style="TabSelectedFont" String="LOC_CGT_RR_FILTER_ALL" Hidden="1" />
+            </GridButton>
+            <GridButton ID="FilterOwnButton" Size="96,32" Style="TabButton">
+              <GridButton ID="FilterOwnSelected" Size="parent,parent" Style="TabButtonSelected" ConsumeMouseButton="0" ConsumeMouseOver="1" Hidden="1" />
+              <Label ID="FilterOwnLabel" Anchor="C,C" Offset="0,1" Style="TabFont" String="LOC_CGT_RR_FILTER_OWN" />
+              <Label ID="FilterOwnSelectedLabel" Anchor="C,C" Offset="0,1" Style="TabSelectedFont" String="LOC_CGT_RR_FILTER_OWN" Hidden="1" />
+            </GridButton>
+            <GridButton ID="FilterForeignButton" Size="140,32" Style="TabButton">
+              <GridButton ID="FilterForeignSelected" Size="parent,parent" Style="TabButtonSelected" ConsumeMouseButton="0" ConsumeMouseOver="1" Hidden="1" />
+              <Label ID="FilterForeignLabel" Anchor="C,C" Offset="0,1" Style="TabFont" String="LOC_CGT_RR_FILTER_FOREIGN" />
+              <Label ID="FilterForeignSelectedLabel" Anchor="C,C" Offset="0,1" Style="TabSelectedFont" String="LOC_CGT_RR_FILTER_FOREIGN" Hidden="1" />
+            </GridButton>
+          </Stack>
+
+          <ScrollPanel ID="RouteScrollPanel" Anchor="L,T" Offset="14,46" Size="parent-28,parent-58" Vertical="1" AutoScrollBar="0">
+            <ScrollBar Anchor="R,T" Size="11,parent" AnchorSide="O,I" Offset="-2,0" Style="ScrollVerticalBar" />
+            <Stack ID="RouteStack" StackGrowth="Bottom" StackPadding="4" />
+          </ScrollPanel>
+
+          <Grid Size="parent+5,10" Anchor="C,B" Offset="0,-8" Style="Divider3Grid" />
+        </Grid>
+      </Stack>
+
+      <!-- Header Banner -->
+      <Grid ID="HeaderBannerGrid" Size="400,60" Offset="3,-25" Style="HeaderBannerLeft" ConsumeAllMouse="1">
+        <Label ID="PanelTitle" Size="260,50" Offset="0,7" Anchor="C,T" Style="FontFlair16" Color0="0,59,77,255" SmallCaps="20" SmallCapsType="FirstOnly" String="LOC_CGT_RR_CHOOSER_TITLE" />
+        <Button ID="CloseButton" Size="32,32" Offset="10,-2" Anchor="R,T" Texture="Controls_CloseButtonAlt" />
+      </Grid>
+    </Container>
+  </SlideAnim>
+
+  <!-- Destination City Entry Instance -->
+  <Instance Name="RouteEntryInstance">
+    <Container ID="Root" Size="346,64">
+      <GridButton ID="Button" Size="parent,parent" Anchor="C,T">
+        <GridData Texture="DestinationChooser_Button" StateOffsetIncrement="0,76" SliceCorner="14,14" SliceSize="19,44" SliceTextureSize="48,76" />
+        <Grid ID="SelectorBrace" Size="parent+4,parent+4" Anchor="C,C" Texture="Controls_SelectorBrace" SliceCorner="29,29" SliceSize="2,2" SliceTextureSize="62,62" Hidden="1" />
+
+        <Grid ID="BannerBase" Anchor="C,T" Offset="0,4" Size="parent-10,30" Texture="CityPanel_BannerBase" SliceCorner="20,10" SliceSize="160,1" SliceTextureSize="199,33" Color="150,170,100,255">
+          <Image ID="CivIcon" Anchor="L,C" Size="20,20" Offset="8,-3" Icon="ICON_CIVILIZATION_UNKNOWN" IconSize="20" />
+          <Grid ID="BannerDarker" Anchor="L,T" Offset="4,2" Size="parent-8,parent-10" Texture="CityPanel_BannerDarker" SliceCorner="95,10" SliceSize="1,1" SliceTextureSize="191,23" Color="0,0,0,100" />
+          <Grid ID="BannerLighter" Anchor="L,T" Offset="4,2" Size="parent-8,parent-10" Texture="CityPanel_BannerLighter" SliceCorner="95,10" SliceSize="1,1" SliceTextureSize="191,23" Color="255,255,255,255" />
+          <Grid Anchor="L,T" Offset="6,2" Size="parent-10,parent-8" Texture="CityPanel_BannerNone" SliceCorner="70,10" SliceSize="1,1" SliceTextureSize="179,20" Color="255,0,0,255" />
+          <Label ID="CityName" Anchor="L,C" Offset="34,-2" Style="FontFlair14" FontStyle="Stroke" EffectColor="0,0,0,25" String="$CityName$" SmallCaps="18" SmallCapsType="EveryWord" TruncateWidth="250" />
+        </Grid>
+
+        <Label ID="RouteTileInfo" Anchor="L,B" Offset="14,8" Style="FontNormal12" Color="235,235,235,255" FontStyle="Shadow" String="" />
+        <Label ID="RouteResourceInfo" Anchor="R,B" Offset="14,8" Style="FontNormal12" Color="240,210,120,255" FontStyle="Shadow" String="" />
+      </GridButton>
+    </Container>
+  </Instance>
+</Context>

@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GameData>
+  <LocalizedText>
+    <!-- UnitPanel Action Buttons -->
+    <Row Tag="LOC_CGT_ACTION_AUTO_RAILROAD_NAME" Language="zh_Hans_CN">
+      <Text>自动修建铁路</Text>
+    </Row>
+    <Row Tag="LOC_CGT_ACTION_AUTO_RAILROAD_NAME" Language="en_US">
+      <Text>Auto-Build Railroad</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_ACTION_AUTO_RAILROAD_DESC" Language="zh_Hans_CN">
+      <Text>选择目标城市并沿商路寻路单向自动铺设铁路（无需往返）。</Text>
+    </Row>
+    <Row Tag="LOC_CGT_ACTION_AUTO_RAILROAD_DESC" Language="en_US">
+      <Text>Choose a destination city and automatically build railroads one-way along the trade route path.</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_ACTION_AUTO_RAILROAD_ACTIVE_DESC" Language="zh_Hans_CN">
+      <Text>正在自动修建前往 {1_CityName} 的铁路（剩余 {2_Count} 格）。点击取消自动任务。</Text>
+    </Row>
+    <Row Tag="LOC_CGT_ACTION_AUTO_RAILROAD_ACTIVE_DESC" Language="en_US">
+      <Text>Automatically building railroad to {1_CityName} ({2_Count} tiles remaining). Click to cancel.</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_ACTION_AUTO_RAILROAD_NEED_TECH" Language="zh_Hans_CN">
+      <Text>需要研究科技：{1_TechName}。</Text>
+    </Row>
+    <Row Tag="LOC_CGT_ACTION_AUTO_RAILROAD_NEED_TECH" Language="en_US">
+      <Text>Requires technology: {1_TechName}.</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_ACTION_NEED_CITY" Language="zh_Hans_CN">
+      <Text>必须位于己方城市市中心内才能启用。</Text>
+    </Row>
+    <Row Tag="LOC_CGT_ACTION_NEED_CITY" Language="en_US">
+      <Text>Unit must be inside an owned City Center.</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_ACTION_NEED_MOVES" Language="zh_Hans_CN">
+      <Text>需要剩余移动力。</Text>
+    </Row>
+    <Row Tag="LOC_CGT_ACTION_NEED_MOVES" Language="en_US">
+      <Text>Requires remaining movement points.</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_ACTION_NO_RAILROAD_DEST" Language="zh_Hans_CN">
+      <Text>当前城市没有可达的商路寻路目标城市。</Text>
+    </Row>
+    <Row Tag="LOC_CGT_ACTION_NO_RAILROAD_DEST" Language="en_US">
+      <Text>No reachable trade-route destination city from this city.</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_ACTION_TRANSFER_CITY_NAME" Language="zh_Hans_CN">
+      <Text>转移到其他城市</Text>
+    </Row>
+    <Row Tag="LOC_CGT_ACTION_TRANSFER_CITY_NAME" Language="en_US">
+      <Text>Transfer to Another City</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_ACTION_TRANSFER_CITY_DESC" Language="zh_Hans_CN">
+      <Text>立即将该军事工程师转移到己方另一座城市（消耗本回合全部移动力）。</Text>
+    </Row>
+    <Row Tag="LOC_CGT_ACTION_TRANSFER_CITY_DESC" Language="en_US">
+      <Text>Relocate this Military Engineer to another owned city (consumes all remaining movement).</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_ACTION_NO_OTHER_CITY" Language="zh_Hans_CN">
+      <Text>没有可转移的空闲己方城市。</Text>
+    </Row>
+    <Row Tag="LOC_CGT_ACTION_NO_OTHER_CITY" Language="en_US">
+      <Text>No available owned destination city.</Text>
+    </Row>
+
+    <!-- Auto-Railroad Chooser Panel -->
+    <Row Tag="LOC_CGT_RR_CHOOSER_TITLE" Language="zh_Hans_CN">
+      <Text>自动修建铁路</Text>
+    </Row>
+    <Row Tag="LOC_CGT_RR_CHOOSER_TITLE" Language="en_US">
+      <Text>AUTO-BUILD RAILROAD</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_RR_CHOOSER_SELECT_PROMPT" Language="zh_Hans_CN">
+      <Text>从下方列表选择终点城市以预览商路铁路路线。</Text>
+    </Row>
+    <Row Tag="LOC_CGT_RR_CHOOSER_SELECT_PROMPT" Language="en_US">
+      <Text>Select a destination city below to preview the railroad route.</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_RR_CHOOSER_CONFIRM_BUTTON" Language="zh_Hans_CN">
+      <Text>开始修建铁路</Text>
+    </Row>
+    <Row Tag="LOC_CGT_RR_CHOOSER_CONFIRM_BUTTON" Language="en_US">
+      <Text>BEGIN RAILROAD</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_RR_CHOOSER_ROUTE_STATS" Language="zh_Hans_CN">
+      <Text>总路径：{1_Total} 格  |  待铺铁路：{2_Need} 格</Text>
+    </Row>
+    <Row Tag="LOC_CGT_RR_CHOOSER_ROUTE_STATS" Language="en_US">
+      <Text>Route: {1_Total} tiles  |  Railroads needed: {2_Need}</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_RR_CHOOSER_RESOURCE_SUMMARY" Language="zh_Hans_CN">
+      <Text>预计总消耗：{1_CostText}</Text>
+    </Row>
+    <Row Tag="LOC_CGT_RR_CHOOSER_RESOURCE_SUMMARY" Language="en_US">
+      <Text>Estimated cost: {1_CostText}</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_RR_CHOOSER_RESOURCE_NONE" Language="zh_Hans_CN">
+      <Text>无额外资源消耗（该路线已全部铺好或无需资源）</Text>
+    </Row>
+    <Row Tag="LOC_CGT_RR_CHOOSER_RESOURCE_NONE" Language="en_US">
+      <Text>No additional strategic resources required</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_RR_CHOOSER_LOW_RESOURCE_WARN" Language="zh_Hans_CN">
+      <Text>当前库存不足以一次铺完，修建至资源耗尽后将暂停等待。</Text>
+    </Row>
+    <Row Tag="LOC_CGT_RR_CHOOSER_LOW_RESOURCE_WARN" Language="en_US">
+      <Text>Current stockpile is below total cost; engineer will pause if resources run out.</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_RR_CHOOSER_ALREADY_COMPLETE" Language="zh_Hans_CN">
+      <Text>沿途可建陆地格已全部为铁路（仍可单向移动至终点）。</Text>
+    </Row>
+    <Row Tag="LOC_CGT_RR_CHOOSER_ALREADY_COMPLETE" Language="en_US">
+      <Text>All buildable land tiles along this route already have railroads.</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_RR_FILTER_ALL" Language="zh_Hans_CN">
+      <Text>全部可达城市</Text>
+    </Row>
+    <Row Tag="LOC_CGT_RR_FILTER_ALL" Language="en_US">
+      <Text>All Cities</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_RR_FILTER_OWN" Language="zh_Hans_CN">
+      <Text>己方城市</Text>
+    </Row>
+    <Row Tag="LOC_CGT_RR_FILTER_OWN" Language="en_US">
+      <Text>Own Cities</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_RR_FILTER_FOREIGN" Language="zh_Hans_CN">
+      <Text>其他文明与城邦</Text>
+    </Row>
+    <Row Tag="LOC_CGT_RR_FILTER_FOREIGN" Language="en_US">
+      <Text>Other Civs &amp; City-States</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_RR_ROW_TILES" Language="zh_Hans_CN">
+      <Text>待铺 {1_Need} / 总长 {2_Total} 格</Text>
+    </Row>
+    <Row Tag="LOC_CGT_RR_ROW_TILES" Language="en_US">
+      <Text>Build {1_Need} / {2_Total} tiles</Text>
+    </Row>
+
+    <!-- Transfer Chooser Panel -->
+    <Row Tag="LOC_CGT_TRANSFER_CHOOSER_TITLE" Language="zh_Hans_CN">
+      <Text>转移军事工程师</Text>
+    </Row>
+    <Row Tag="LOC_CGT_TRANSFER_CHOOSER_TITLE" Language="en_US">
+      <Text>TRANSFER ENGINEER</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_TRANSFER_SELECT_PROMPT" Language="zh_Hans_CN">
+      <Text>从下方列表选择要转移到的己方城市。</Text>
+    </Row>
+    <Row Tag="LOC_CGT_TRANSFER_SELECT_PROMPT" Language="en_US">
+      <Text>Select an owned city below to relocate this Military Engineer.</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_TRANSFER_CONFIRM_BUTTON" Language="zh_Hans_CN">
+      <Text>转移到此城市</Text>
+    </Row>
+    <Row Tag="LOC_CGT_TRANSFER_CONFIRM_BUTTON" Language="en_US">
+      <Text>TRANSFER TO CITY</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_TRANSFER_CITY_OCCUPIED" Language="zh_Hans_CN">
+      <Text>该城市市中心已有支援单位，无法重叠转移。</Text>
+    </Row>
+    <Row Tag="LOC_CGT_TRANSFER_CITY_OCCUPIED" Language="en_US">
+      <Text>City Center is already occupied by a support unit.</Text>
+    </Row>
+
+    <!-- World View Floating Notifications -->
+    <Row Tag="LOC_CGT_WORLDTEXT_RR_COMPLETE" Language="zh_Hans_CN">
+      <Text>铁路铺设完成：{1_CityName}</Text>
+    </Row>
+    <Row Tag="LOC_CGT_WORLDTEXT_RR_COMPLETE" Language="en_US">
+      <Text>Railroad completed: {1_CityName}</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_WORLDTEXT_RR_NO_RESOURCES" Language="zh_Hans_CN">
+      <Text>战略资源不足，自动修路暂停</Text>
+    </Row>
+    <Row Tag="LOC_CGT_WORLDTEXT_RR_NO_RESOURCES" Language="en_US">
+      <Text>Auto-railroad paused: insufficient resources</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_WORLDTEXT_RR_BLOCKED" Language="zh_Hans_CN">
+      <Text>前方路线受阻，自动修路已取消</Text>
+    </Row>
+    <Row Tag="LOC_CGT_WORLDTEXT_RR_BLOCKED" Language="en_US">
+      <Text>Auto-railroad cancelled: path blocked</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_WORLDTEXT_RR_TRAFFIC" Language="zh_Hans_CN">
+      <Text>前方支援单位占用格子，暂停前进</Text>
+    </Row>
+    <Row Tag="LOC_CGT_WORLDTEXT_RR_TRAFFIC" Language="en_US">
+      <Text>Auto-railroad waiting: tile occupied by support unit</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_WORLDTEXT_RR_CANCELLED" Language="zh_Hans_CN">
+      <Text>已取消自动修路任务</Text>
+    </Row>
+    <Row Tag="LOC_CGT_WORLDTEXT_RR_CANCELLED" Language="en_US">
+      <Text>Auto-railroad cancelled</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_WORLDTEXT_ERA_AHEAD_TECH" Language="zh_Hans_CN">
+      <Text>+1 时代分（超前科技：{1_Name}）</Text>
+    </Row>
+    <Row Tag="LOC_CGT_WORLDTEXT_ERA_AHEAD_TECH" Language="en_US">
+      <Text>+1 Era Score (Ahead-of-Era Tech: {1_Name})</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_WORLDTEXT_ERA_AHEAD_CIVIC" Language="zh_Hans_CN">
+      <Text>+1 时代分（超前市政：{1_Name}）</Text>
+    </Row>
+    <Row Tag="LOC_CGT_WORLDTEXT_ERA_AHEAD_CIVIC" Language="en_US">
+      <Text>+1 Era Score (Ahead-of-Era Civic: {1_Name})</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_WORLDTEXT_ERA_GOLD_LEADER" Language="zh_Hans_CN">
+      <Text>+1 时代分（回合金币最高：{1_Yield}）</Text>
+    </Row>
+    <Row Tag="LOC_CGT_WORLDTEXT_ERA_GOLD_LEADER" Language="en_US">
+      <Text>+1 Era Score (Top Gold/Turn: {1_Yield})</Text>
+    </Row>
+
+    <Row Tag="LOC_CGT_WORLDTEXT_ERA_FAITH_LEADER" Language="zh_Hans_CN">
+      <Text>+1 时代分（回合信仰最高：{1_Yield}）</Text>
+    </Row>
+    <Row Tag="LOC_CGT_WORLDTEXT_ERA_FAITH_LEADER" Language="en_US">
+      <Text>+1 Era Score (Top Faith/Turn: {1_Yield})</Text>
+    </Row>
+  </LocalizedText>
+</GameData>

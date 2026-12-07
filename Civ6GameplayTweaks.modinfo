@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Mod id="7f4c9a2e-6d31-4b8e-9a5c-2e8b1f0d6c41" version="1">
+  <Properties>
+    <Name>Civ6 Gameplay Tweaks</Name>
+    <Description>Personal Gathering Storm gameplay tweaks compatible with Better Balanced Game (BBG): caps barbarian camps to 5 total spawned units lifetime, keeps barbarian tech at alive major civ average, stops new barbarian camps from the Renaissance era onward, adds Trader-style auto-railroad and city-transfer actions to Military Engineers, and grants Era Score for ahead-of-era tech/civic completions plus 10-turn gold/faith income leaders.</Description>
+    <Teaser>Barbarian camp caps, auto-railroad &amp; transfer for Military Engineers, and Era Score tweaks (GS + BBG compatible).</Teaser>
+    <Authors>tjyst123</Authors>
+    <AffectsSavedGames>1</AffectsSavedGames>
+    <CompatibleVersions>2.0</CompatibleVersions>
+  </Properties>
+
+  <Dependencies>
+    <Mod id="4873eb62-8ccc-4574-b784-dda455e74e68" title="Expansion: Gathering Storm" />
+  </Dependencies>
+
+  <References>
+    <Mod id="cb84075d-5007-4207-b662-c35a5f7be260" title="Better Balanced Game" />
+  </References>
+
+  <ActionCriteria>
+    <Criteria id="Expansion2">
+      <GameCoreInUse>Expansion2</GameCoreInUse>
+    </Criteria>
+  </ActionCriteria>
+
+  <InGameActions>
+    <UpdateDatabase id="CGT_Database">
+      <Criteria>Expansion2</Criteria>
+      <Properties>
+        <LoadOrder>200000500</LoadOrder>
+      </Properties>
+      <File>Data/CGT_GameplayTweaks.sql</File>
+    </UpdateDatabase>
+
+    <UpdateText id="CGT_Text">
+      <Criteria>Expansion2</Criteria>
+      <Properties>
+        <LoadOrder>200000500</LoadOrder>
+      </Properties>
+      <File>Text/CGT_Text.xml</File>
+    </UpdateText>
+
+    <AddGameplayScripts id="CGT_GameplayScripts">
+      <Criteria>Expansion2</Criteria>
+      <Properties>
+        <LoadOrder>25000</LoadOrder>
+      </Properties>
+      <File>Scripts/CGT_Barbarians.lua</File>
+      <File>Scripts/CGT_MilitaryEngineer.lua</File>
+      <File>Scripts/CGT_EraScore.lua</File>
+    </AddGameplayScripts>
+
+    <AddUserInterfaces id="CGT_EngineerUI">
+      <Criteria>Expansion2</Criteria>
+      <Properties>
+        <Context>InGame</Context>
+        <LoadOrder>25000</LoadOrder>
+      </Properties>
+      <File>UI/CGT_EngineerUnitPanel.xml</File>
+      <File>UI/CGT_RailroadChooser.xml</File>
+      <File>UI/CGT_EngineerTransferChooser.xml</File>
+    </AddUserInterfaces>
+  </InGameActions>
+
+  <Files>
+    <File>Data/CGT_GameplayTweaks.sql</File>
+    <File>Text/CGT_Text.xml</File>
+    <File>Scripts/CGT_Barbarians.lua</File>
+    <File>Scripts/CGT_MilitaryEngineer.lua</File>
+    <File>Scripts/CGT_EraScore.lua</File>
+    <File>UI/CGT_EngineerUnitPanel.xml</File>
+    <File>UI/CGT_EngineerUnitPanel.lua</File>
+    <File>UI/CGT_RailroadChooser.xml</File>
+    <File>UI/CGT_RailroadChooser.lua</File>
+    <File>UI/CGT_EngineerTransferChooser.xml</File>
+    <File>UI/CGT_EngineerTransferChooser.lua</File>
+  </Files>
+</Mod>
