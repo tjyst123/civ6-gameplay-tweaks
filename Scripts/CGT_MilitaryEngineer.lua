@@ -416,6 +416,10 @@ local function StepAutoRailroadUnit(pUnit)
                 UnitManager.ChangeMovesRemaining(pUnit, -movesAfterBuild)
             end
             UnitManager.FinishMoves(pUnit)
+            if curIdx >= #pathPlots then
+                ClearRailroadJob(pUnit)
+                ShowWorldTextForHuman(playerID, pUnit, "LOC_CGT_WORLDTEXT_RR_COMPLETE", destName)
+            end
             return
         end
 
@@ -499,10 +503,12 @@ local function StepAutoRailroadUnit(pUnit)
         end
 
         local remAfter = pUnit:GetMovesRemaining()
-        local actualSpent = math.max(0, movesBefore - remAfter)
-        local deduct = math.min(remAfter, math.max(0, moveCost - actualSpent))
-        if deduct > 0 then
-            UnitManager.ChangeMovesRemaining(pUnit, -deduct)
+        -- MoveUnit 可能一次扣掉全部移动力；这里统一校正为“只扣 moveCost”，
+        -- 多扣的退回、少扣的补上，保证移动后还能在同一回合铺当前格。
+        local targetMoves = math.max(0, movesBefore - moveCost)
+        local movesDelta = targetMoves - remAfter
+        if math.abs(movesDelta) > 0.001 then
+            UnitManager.ChangeMovesRemaining(pUnit, movesDelta)
         end
         if pUnit:GetMovesRemaining() <= 0.01 then
             local tiny = pUnit:GetMovesRemaining()
