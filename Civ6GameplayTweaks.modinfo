@@ -2,8 +2,8 @@
 <Mod id="7f4c9a2e-6d31-4b8e-9a5c-2e8b1f0d6c41" version="1">
   <Properties>
     <Name>Civ6 Gameplay Tweaks</Name>
-    <Description>Personal Gathering Storm gameplay tweaks compatible with Better Balanced Game (BBG): caps barbarian camps to 5 total spawned units lifetime, keeps barbarian tech at alive major civ average, stops new barbarian camps from the Renaissance era onward, adds Trader-style auto-railroad and city-transfer actions to Military Engineers, and grants Era Score for ahead-of-era tech/civic completions plus 10-turn gold/faith income leaders.</Description>
-    <Teaser>Barbarian camp caps, auto-railroad &amp; transfer for Military Engineers, and Era Score tweaks (GS + BBG compatible).</Teaser>
+    <Description>Personal Gathering Storm gameplay tweaks compatible with Better Balanced Game (BBG): caps barbarian camps to 5 total spawned units lifetime, keeps barbarian tech at alive major civ average, stops new barbarian camps from the Renaissance era onward, lowers AI Great Person valuation, aligns city-state war declarations with their suzerain's current war restrictions without linking the two wars, adds Trader-style auto-railroad and city-transfer actions to Military Engineers, and grants Era Score for ahead-of-era tech/civic completions plus 10-turn gold/faith income leaders.</Description>
+    <Teaser>Barbarian camp caps, reduced AI Great Person valuation, suzerain-aligned city-state wars, Military Engineer automation, and Era Score tweaks (GS + BBG compatible).</Teaser>
     <Authors>tjyst123</Authors>
     <AffectsSavedGames>1</AffectsSavedGames>
     <CompatibleVersions>2.0</CompatibleVersions>
@@ -48,6 +48,7 @@
       <File>Scripts/CGT_Barbarians.lua</File>
       <File>Scripts/CGT_MilitaryEngineer.lua</File>
       <File>Scripts/CGT_EraScore.lua</File>
+      <File>Scripts/CGT_CityStateWarRules.lua</File>
     </AddGameplayScripts>
 
     <AddUserInterfaces id="CGT_EngineerUI">
@@ -68,6 +69,7 @@
     <File>Scripts/CGT_Barbarians.lua</File>
     <File>Scripts/CGT_MilitaryEngineer.lua</File>
     <File>Scripts/CGT_EraScore.lua</File>
+    <File>Scripts/CGT_CityStateWarRules.lua</File>
     <File>UI/CGT_EngineerUnitPanel.xml</File>
     <File>UI/CGT_EngineerUnitPanel.lua</File>
     <File>UI/CGT_RailroadChooser.xml</File>
