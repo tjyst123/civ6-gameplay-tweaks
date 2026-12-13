@@ -8,6 +8,13 @@
 --   permits the city-state declaration and never declares war on its suzerain.
 -- ===========================================================================
 
+-- These rules mutate shared plot properties from Events callbacks whose timing
+-- is client-local. Keep the feature single-player-only until all state changes
+-- are routed through one replicated gameplay operation.
+if GameConfiguration.IsAnyMultiplayer() then
+    return
+end
+
 local CAPITAL_LOCK_PREFIX = "CGT_CS_WAR_BLOCK_"
 
 local MINOR_CIV_TYPES = {}

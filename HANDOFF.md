@@ -4,11 +4,12 @@
 
 - 仓库：`git@github.com:tjyst123/civ6-gameplay-tweaks.git`（分支 `master`）
 - Mod 名称：`Civ6 Gameplay Tweaks`
-- Mod ID：`7f4c9a2e-6d31-4b8e-9a5c-2e8b1f0d6c41`（`version="1"`）
+- Mod ID：`7f4c9a2e-6d31-4b8e-9a5c-2e8b1f0d6c41`（`version="2"`）
 - 目标环境：Windows 最新版《文明 6：风云变幻》（`4873eb62-8ccc-4574-b784-dda455e74e68`），兼容 **Better Balanced Game (BBG)**（软引用 `cb84075d-5007-4207-b662-c35a5f7be260`）
 - 当前状态：
   - 已完成全部代码、UI、本地化（中/英双语 35 个词条）、`README.md` 与打包脚本交付。
   - 2026-12-08 新增 AI 伟人估值减半与“城邦宣战跟随宗主限制”规则，并纳入静态校验范围。
+  - 2026-12-13 双端联机日志确认 PR #3 新增的城邦宣战规则会在第 9 回合触发模拟状态分叉；该规则现改为仅单人启用，多人局在执行脚本逻辑前直接退出。
   - macOS 本地原有静态检查通过（XML/modinfo 结构与文件一致性、42 个 UI 控件绑定、`LOC_CGT_*` 双语完整度、`sqlite3` SQL 执行、Lua 脚本块平衡/词法顺序/Gameplay-UI 上下文隔离/扁平参数表/零 emoji）。
   - **Windows 实机（风云变幻原版及开启 BBG）运行验证尚未执行**，需要在 Windows 端按第 5 节清单完成实机联调。
 
@@ -33,7 +34,7 @@ civ6-gameplay-tweaks/
 ├── README.md                         # 面向玩家的安装与功能说明
 ├── HANDOFF.md                        # 本交接文档（打包时排除）
 └── dist/                             # 打包输出目录（Git 忽略）
-    └── Civ6GameplayTweaks-v1.zip
+    └── Civ6GameplayTweaks-v2.zip
 ```
 
 ### 2.1 BBG 兼容设计原则
@@ -91,6 +92,7 @@ civ6-gameplay-tweaks/
 4. **AI 伟人倾向（`Data/CGT_GameplayTweaks.sql`）**：
    - 对 `PseudoYields` 中所有 `PSEUDOYIELD_GPP_*` 执行 `DefaultValue = DefaultValue * 0.5`，只降低 AI 基础估值，不改变实际伟人点数产出。
 5. **城邦宣战（`Data/CGT_GameplayTweaks.sql` + `Scripts/CGT_CityStateWarRules.lua`）**：
+   - 该模块仅限单人游戏；`GameConfiguration.IsAnyMultiplayer()` 为真时脚本在任何状态修改前退出。多人局不写首都地块属性，因此数据库中的动态宣战修饰器保持不激活。
    - 脚本遍历存活主要文明、存活城邦及其宗主，使用 `CanDeclareWarOn(suzerainID)` 与 `IsAtWarWith(suzerainID)` 计算攻击方能否对宗主开战。
    - 结果显示在攻击方首都地块属性上；数据库为每种城邦动态生成 `MODIFIER_PLAYER_ADJUST_BANNED_DIPLOMATIC_ACTION_SPECIFIC_CIVILIZATION`，在属性为 1 时仅禁止攻击方团队宣战该城邦。
    - 禁令覆盖 `DIPLOACTION_DECLARE_WAR_MINOR_CIV` 与 `DIPLOACTION_DECLARE_SURPRISE_WAR`，不修改城邦或宗主之间的战争状态，也不会在宣战后自动向宗主宣战。
@@ -99,7 +101,7 @@ civ6-gameplay-tweaks/
 
 ### 4.1 已生成的 Mod 压缩包
 
-- 打包产物：`dist/Civ6GameplayTweaks-v1.zip`
+- 打包产物：`dist/Civ6GameplayTweaks-v2.zip`
 - 解压安装到 Windows 默认 Mod 目录：
   ```text
   Documents\My Games\Sid Meier's Civilization VI\Mods\
@@ -113,7 +115,7 @@ civ6-gameplay-tweaks/
 import os, zipfile, xml.etree.ElementTree as ET
 
 root = "/Users/bytedance/code/civ6-gameplay-tweaks"
-out_zip = os.path.join(root, "dist", "Civ6GameplayTweaks-v1.zip")
+out_zip = os.path.join(root, "dist", "Civ6GameplayTweaks-v2.zip")
 os.makedirs(os.path.dirname(out_zip), exist_ok=True)
 
 modinfo = ET.parse(os.path.join(root, "Civ6GameplayTweaks.modinfo")).getroot()
@@ -134,13 +136,14 @@ EOF
    - 打开 `Documents\My Games\Sid Meier's Civilization VI\Logs\Database.log`，确认无 SQL 错误及 `BARBARIAN_TECH_PERCENT` 被正确覆写为 `100`。
    - 打开 `Lua.log`，确认无 `nil value`、`attempt to call` 或缺失 `LOC_CGT_*` 标签报错。
    - 通过 FireTuner 或数据库浏览器确认九类 `PSEUDOYIELD_GPP_*` 的 `DefaultValue` 均为 `0.25`，并确认所有城邦均生成 `CGT_CS_WAR_BLOCK_*` 修饰器。
-2. **城邦宣战矩阵**：
+2. **城邦宣战矩阵（单人）**：
    - 宗主宣友：攻击方不能宣战其城邦；单位攻击与 AI 宣战同样被拦截。
    - 宗主同盟：攻击方不能宣战其城邦。
    - 宗主刚停战：攻击方在停战保护期内不能宣战其城邦；保护期结束后回合刷新即解除。
    - 宗主可被宣战：攻击方可以宣战其城邦，但不会因此与宗主开战。
    - 已与宗主交战：攻击方可以宣战其城邦。
    - 宗主易主：城邦限制应在下一次影响力、外交或回合事件后同步。
+   - 多人模式：确认脚本完全跳过，并连续完成至少 20 个回合，检查 `net_message_debug.log` 中所有 `NetSyncSnapshot` 均为零差异。
 3. **重点运行时 API 实测点**（静态检查无法验证 C++ 引擎绑定返回值）：
    - `CGT_EraScore.lua` 中 Gameplay 上下文的 `pReligion:GetFaithYield()` 是否正常返回数值；若某补丁版 Gameplay 上下文未暴露该方法，需改用 UI 侧读取并通过 `EXECUTE_SCRIPT` 上报或改为城市/回合计算。
    - `CGT_Barbarians.lua` 中 `pBarbTechs:SetTech(idx, false)` 撤销蛮族科技后，与 `BARBARIAN_TECH_PERCENT = 100` 配合是否能稳定压住蛮族不提前产高级兵；同时检查单营地累计出兵至第 6 个单位时是否被清除且地图旗帜无残留。
