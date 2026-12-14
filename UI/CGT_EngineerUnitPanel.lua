@@ -16,11 +16,6 @@ local RAILROAD_PREREQ_TECH_TYPE = RAILROAD_XP2_INFO and RAILROAD_XP2_INFO.Prereq
 local RAILROAD_PREREQ_TECH_INFO = RAILROAD_PREREQ_TECH_TYPE and GameInfo.Technologies[RAILROAD_PREREQ_TECH_TYPE] or nil
 local RAILROAD_PREREQ_TECH_INDEX = RAILROAD_PREREQ_TECH_INFO and RAILROAD_PREREQ_TECH_INFO.Index or nil
 
-local CARTOGRAPHY_INFO = GameInfo.Technologies["TECH_CARTOGRAPHY"]
-local TECH_CARTOGRAPHY_INDEX = CARTOGRAPHY_INFO and CARTOGRAPHY_INFO.Index or nil
-local SHIPBUILDING_INFO = GameInfo.Technologies["TECH_SHIPBUILDING"]
-local TECH_SHIPBUILDING_INDEX = SHIPBUILDING_INFO and SHIPBUILDING_INFO.Index or nil
-
 local m_AttachedToUnitPanel = false
 local m_AutoMode = "NONE" -- "OPEN_CHOOSER" | "CANCEL" | "NONE"
 local m_PendingRefreshPulses = 0
@@ -69,53 +64,57 @@ local function HasBlockingSupportUnit(pPlot, playerID, excludeUnitID)
     return false
 end
 
-local function CanEnterWaterPlot(pPlayer, pPlot)
-    if pPlot == nil or not pPlot:IsWater() then
-        return true
-    end
-    local pTechs = pPlayer and pPlayer:GetTechs() or nil
-    if pTechs == nil then
-        return false
+local function GetEngineerMovePath(pUnit, pDestPlot)
+    if pUnit == nil or pDestPlot == nil or UnitManager == nil or UnitManager.GetMoveToPathEx == nil then
+        return nil
     end
 
-    local terrainInfo = GameInfo.Terrains[pPlot:GetTerrainType()]
-    if terrainInfo ~= nil and terrainInfo.TerrainType == "TERRAIN_OCEAN" then
-        if TECH_CARTOGRAPHY_INDEX ~= nil then
-            return pTechs:HasTech(TECH_CARTOGRAPHY_INDEX)
-        end
-        return true
+    local pathInfo = UnitManager.GetMoveToPathEx(pUnit, pDestPlot:GetIndex())
+    if pathInfo == nil or pathInfo.plots == nil or #pathInfo.plots < 2 then
+        return nil
     end
-
-    if TECH_SHIPBUILDING_INDEX ~= nil then
-        return pTechs:HasTech(TECH_SHIPBUILDING_INDEX)
+    if pathInfo.plots[1] ~= pUnit:GetPlotId() then
+        return nil
     end
-    return true
+    return pathInfo
 end
 
-local function IsPathTraversableByEngineer(localPlayer, pathPlots)
-    if localPlayer == nil or pathPlots == nil or #pathPlots < 2 then
-        return false
+local function GetEngineerPathToCity(pUnit, pCity, isForeignDestination)
+    local cityPlot = pCity ~= nil and Map.GetPlot(pCity:GetX(), pCity:GetY()) or nil
+    if cityPlot == nil then
+        return nil
     end
-    local localPlayerID = localPlayer:GetID()
-    local count = #pathPlots
-    for i = 2, count do
-        local pPlot = Map.GetPlotByIndex(pathPlots[i])
-        if pPlot == nil then
-            return false
-        end
-        if i < count and pPlot:IsCity() and pPlot:GetOwner() ~= localPlayerID then
-            return false
-        end
-        if pPlot:IsWater() and not CanEnterWaterPlot(localPlayer, pPlot) then
-            return false
+
+    if not isForeignDestination then
+        return GetEngineerMovePath(pUnit, cityPlot)
+    end
+
+    -- Support units cannot enter a foreign City Center. Use the shortest
+    -- engineer-reachable adjacent path as the one-way railroad destination.
+    local bestPath = nil
+    local bestLength = nil
+    local bestPlotIndex = nil
+    for direction = 0, DirectionTypes.NUM_DIRECTION_TYPES - 1 do
+        local destPlot = Map.GetAdjacentPlot(cityPlot:GetX(), cityPlot:GetY(), direction)
+        if destPlot ~= nil and not destPlot:IsCity() then
+            local pathInfo = GetEngineerMovePath(pUnit, destPlot)
+            if pathInfo ~= nil then
+                local pathLength = #pathInfo.plots
+                local plotIndex = destPlot:GetIndex()
+                if bestPath == nil or pathLength < bestLength
+                    or (pathLength == bestLength and plotIndex < bestPlotIndex) then
+                    bestPath = pathInfo
+                    bestLength = pathLength
+                    bestPlotIndex = plotIndex
+                end
+            end
         end
     end
-    return true
+    return bestPath
 end
 
-local function CanReachAnyCityViaTradePath(localPlayer, originCity)
-    local tradeManager = Game.GetTradeManager()
-    if tradeManager == nil or localPlayer == nil or originCity == nil then
+local function CanReachAnyCityViaEngineerPath(localPlayer, pUnit, originCity)
+    if localPlayer == nil or pUnit == nil or originCity == nil then
         return false
     end
 
@@ -130,8 +129,7 @@ local function CanReachAnyCityViaTradePath(localPlayer, originCity)
     if ownCities ~= nil then
         for _, city in ownCities:Members() do
             if city ~= nil and city:GetID() ~= originCityID then
-                local pathPlots = tradeManager:GetTradeRoutePath(originOwner, originCityID, originOwner, city:GetID())
-                if IsPathTraversableByEngineer(localPlayer, pathPlots) then
+                if GetEngineerPathToCity(pUnit, city, false) ~= nil then
                     return true
                 end
             end
@@ -157,8 +155,7 @@ local function CanReachAnyCityViaTradePath(localPlayer, originCity)
                 if cities ~= nil then
                     for _, city in cities:Members() do
                         if city ~= nil and (pVis == nil or pVis:IsRevealed(city:GetX(), city:GetY())) then
-                            local pathPlots = tradeManager:GetTradeRoutePath(originOwner, originCityID, otherID, city:GetID())
-                            if IsPathTraversableByEngineer(localPlayer, pathPlots) then
+                            if GetEngineerPathToCity(pUnit, city, true) ~= nil then
                                 return true
                             end
                         end
@@ -309,7 +306,7 @@ local function RefreshButtons()
         )
     else
         local hasTech = PlayerHasRailroadTech(localPlayer)
-        local hasReachable = inOwnedCity and hasTech and CanReachAnyCityViaTradePath(localPlayer, originCity)
+        local hasReachable = inOwnedCity and hasTech and CanReachAnyCityViaEngineerPath(localPlayer, selectedUnit, originCity)
         local canEnable = hasTech and inOwnedCity and hasMoves and hasReachable
 
         m_AutoMode = canEnable and "OPEN_CHOOSER" or "NONE"

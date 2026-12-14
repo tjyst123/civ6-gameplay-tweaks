@@ -2,8 +2,8 @@
 -- CGT_RailroadChooser.lua
 -- UI Context Script:
 --   Slide-out destination chooser for Military Engineer Auto-Build Railroad.
---   Reuses TradeManager:GetTradeRoutePath(...) and TradeRoutes UILens preview
---   to mirror Trader route selection, but supports one-way railroad building.
+--   Uses the unit movement pathfinder (not trade-route pathfinding) and a
+--   visual route lens for one-way railroad planning.
 -- ===========================================================================
 include("InstanceManager")
 include("SupportFunctions")
@@ -13,12 +13,7 @@ local ENGINEER_TYPE = "UNIT_MILITARY_ENGINEER"
 local RAILROAD_INFO = GameInfo.Routes["ROUTE_RAILROAD"]
 local RAILROAD_INDEX = RAILROAD_INFO and RAILROAD_INFO.Index or -1
 
-local CARTOGRAPHY_INFO = GameInfo.Technologies["TECH_CARTOGRAPHY"]
-local TECH_CARTOGRAPHY_INDEX = CARTOGRAPHY_INFO and CARTOGRAPHY_INFO.Index or nil
-local SHIPBUILDING_INFO = GameInfo.Technologies["TECH_SHIPBUILDING"]
-local TECH_SHIPBUILDING_INDEX = SHIPBUILDING_INFO and SHIPBUILDING_INFO.Index or nil
-
-local m_TradeRouteLens = UILens.CreateLensLayerHash("TradeRoutes")
+local m_RailroadLens = UILens.CreateLensLayerHash("TradeRoutes")
 local m_RouteIM = InstanceManager:new("RouteEntryInstance", "Root", Controls.RouteStack)
 
 local m_FilterMode = "ALL" -- "ALL" | "OWN" | "FOREIGN"
@@ -63,48 +58,53 @@ local function PlotNeedsRailroad(pPlot)
     return pPlot:GetRouteType() ~= RAILROAD_INDEX or pPlot:IsRoutePillaged()
 end
 
-local function CanEnterWaterPlot(pPlayer, pPlot)
-    if pPlot == nil or not pPlot:IsWater() then
-        return true
-    end
-    local pTechs = pPlayer and pPlayer:GetTechs() or nil
-    if pTechs == nil then
-        return false
+local function GetEngineerMovePath(pUnit, pDestPlot)
+    if pUnit == nil or pDestPlot == nil or UnitManager == nil or UnitManager.GetMoveToPathEx == nil then
+        return nil
     end
 
-    local terrainInfo = GameInfo.Terrains[pPlot:GetTerrainType()]
-    if terrainInfo ~= nil and terrainInfo.TerrainType == "TERRAIN_OCEAN" then
-        if TECH_CARTOGRAPHY_INDEX ~= nil then
-            return pTechs:HasTech(TECH_CARTOGRAPHY_INDEX)
-        end
-        return true
+    local pathInfo = UnitManager.GetMoveToPathEx(pUnit, pDestPlot:GetIndex())
+    if pathInfo == nil or pathInfo.plots == nil or #pathInfo.plots < 2 then
+        return nil
     end
-
-    if TECH_SHIPBUILDING_INDEX ~= nil then
-        return pTechs:HasTech(TECH_SHIPBUILDING_INDEX)
+    if pathInfo.plots[1] ~= pUnit:GetPlotId() then
+        return nil
     end
-    return true
+    return pathInfo
 end
 
-local function IsPathTraversableByEngineer(localPlayer, pathPlots)
-    if localPlayer == nil or pathPlots == nil or #pathPlots < 2 then
-        return false
+local function GetEngineerPathToCity(pUnit, pCity, isForeignDestination)
+    local cityPlot = pCity ~= nil and Map.GetPlot(pCity:GetX(), pCity:GetY()) or nil
+    if cityPlot == nil then
+        return nil
     end
-    local localPlayerID = localPlayer:GetID()
-    local count = #pathPlots
-    for i = 2, count do
-        local pPlot = Map.GetPlotByIndex(pathPlots[i])
-        if pPlot == nil then
-            return false
-        end
-        if i < count and pPlot:IsCity() and pPlot:GetOwner() ~= localPlayerID then
-            return false
-        end
-        if pPlot:IsWater() and not CanEnterWaterPlot(localPlayer, pPlot) then
-            return false
+
+    if not isForeignDestination then
+        return GetEngineerMovePath(pUnit, cityPlot)
+    end
+
+    -- Support units cannot enter a foreign City Center. Use the shortest
+    -- engineer-reachable adjacent path as the one-way railroad destination.
+    local bestPath = nil
+    local bestLength = nil
+    local bestPlotIndex = nil
+    for direction = 0, DirectionTypes.NUM_DIRECTION_TYPES - 1 do
+        local destPlot = Map.GetAdjacentPlot(cityPlot:GetX(), cityPlot:GetY(), direction)
+        if destPlot ~= nil and not destPlot:IsCity() then
+            local pathInfo = GetEngineerMovePath(pUnit, destPlot)
+            if pathInfo ~= nil then
+                local pathLength = #pathInfo.plots
+                local plotIndex = destPlot:GetIndex()
+                if bestPath == nil or pathLength < bestLength
+                    or (pathLength == bestLength and plotIndex < bestPlotIndex) then
+                    bestPath = pathInfo
+                    bestLength = pathLength
+                    bestPlotIndex = plotIndex
+                end
+            end
         end
     end
-    return true
+    return bestPath
 end
 
 local function CountRailroadsNeeded(pathPlots, destOwner, localPlayerID)
@@ -147,7 +147,7 @@ local function FormatTotalCostText(railTilesNeeded, localPlayer)
     return table.concat(parts, "  "), hasShortfall
 end
 
-local function AddTradeRoutePath(entry, color)
+local function AddRailroadPath(entry, color)
     if entry == nil or entry.pathPlots == nil or #entry.pathPlots == 0 then
         return
     end
@@ -167,12 +167,12 @@ local function AddTradeRoutePath(entry, color)
         local pEntrance = entry.portalEntrances and entry.portalEntrances[i] or nil
         if pEntrance and pEntrance >= 0 then
             table.insert(pPathSegment, pEntrance)
-            UILens.SetLayerHexesPath(m_TradeRouteLens, eLocalPlayer, pPathSegment, {}, color)
+            UILens.SetLayerHexesPath(m_RailroadLens, eLocalPlayer, pPathSegment, {}, color)
             pPathSegment = {}
         end
     end
 
-    UILens.SetLayerHexesPath(m_TradeRouteLens, eLocalPlayer, pPathSegment, kVariations, color)
+    UILens.SetLayerHexesPath(m_RailroadLens, eLocalPlayer, pPathSegment, kVariations, color)
 end
 
 local function RefreshFilterButtons()
@@ -264,10 +264,10 @@ local function GetFilteredEntries()
 end
 
 local function RenderLensPaths(filteredEntries)
-    if not UILens.IsLensActive(m_TradeRouteLens) then
-        UILens.SetActive(m_TradeRouteLens)
+    if not UILens.IsLensActive(m_RailroadLens) then
+        UILens.SetActive(m_RailroadLens)
     end
-    UILens.ClearLayerHexes(m_TradeRouteLens)
+    UILens.ClearLayerHexes(m_RailroadLens)
 
     local DEFAULT_TINT = UI.GetColorValue(1, 1, 1, 1)
     local FADED_TINT = UI.GetColorValue(0.3, 0.3, 0.3, 1)
@@ -275,12 +275,12 @@ local function RenderLensPaths(filteredEntries)
 
     for _, entry in ipairs(filteredEntries) do
         if m_SelectedEntry == nil or entry.owner ~= m_SelectedEntry.owner or entry.id ~= m_SelectedEntry.id then
-            AddTradeRoutePath(entry, unselectedTint)
+            AddRailroadPath(entry, unselectedTint)
         end
     end
 
     if m_SelectedEntry ~= nil then
-        AddTradeRoutePath(m_SelectedEntry, DEFAULT_TINT)
+        AddRailroadPath(m_SelectedEntry, DEFAULT_TINT)
     end
 end
 
@@ -365,11 +365,6 @@ local function GatherReachableRoutes()
         return false
     end
 
-    local tradeManager = Game.GetTradeManager()
-    if tradeManager == nil then
-        return false
-    end
-
     local originOwner = m_OriginCity:GetOwner()
     local originCityID = m_OriginCity:GetID()
     local pDiplomacy = localPlayer:GetDiplomacy()
@@ -404,9 +399,9 @@ local function GatherReachableRoutes()
                         local cx, cy = city:GetX(), city:GetY()
                         local isRevealed = (destOwner == localPlayerID) or (pVis == nil) or pVis:IsRevealed(cx, cy)
                         if isRevealed then
-                            local pathPlots, portalEntrances, portalExits =
-                                tradeManager:GetTradeRoutePath(originOwner, originCityID, destOwner, city:GetID())
-                            if IsPathTraversableByEngineer(localPlayer, pathPlots) then
+                            local pathInfo = GetEngineerPathToCity(selectedUnit, city, destOwner ~= localPlayerID)
+                            if pathInfo ~= nil then
+                                local pathPlots = pathInfo.plots
                                 local needTiles = CountRailroadsNeeded(pathPlots, destOwner, localPlayerID)
                                 table.insert(m_AllEntries, {
                                     owner = destOwner,
@@ -415,8 +410,8 @@ local function GatherReachableRoutes()
                                     y = cy,
                                     cityName = Locale.Lookup(city:GetName()),
                                     pathPlots = pathPlots,
-                                    portalEntrances = portalEntrances or {},
-                                    portalExits = portalExits or {},
+                                    portalEntrances = pathInfo.entrancePortals or {},
+                                    portalExits = pathInfo.exitPortals or {},
                                     totalTiles = #pathPlots,
                                     railTilesNeeded = needTiles
                                 })
@@ -452,8 +447,8 @@ function Close()
     m_AllEntries = {}
     m_RenderedRows = {}
     m_RouteIM:ResetInstances()
-    if UILens.IsLensActive(m_TradeRouteLens) then
-        UILens.ClearLayerHexes(m_TradeRouteLens)
+    if UILens.IsLensActive(m_RailroadLens) then
+        UILens.ClearLayerHexes(m_RailroadLens)
         UILens.SetActive("Default")
     end
 end

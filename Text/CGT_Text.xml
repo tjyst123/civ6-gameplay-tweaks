@@ -10,10 +10,10 @@
     </Row>
 
     <Row Tag="LOC_CGT_ACTION_AUTO_RAILROAD_DESC" Language="zh_Hans_CN">
-      <Text>选择目标城市并沿商路寻路单向自动铺设铁路（无需往返）。</Text>
+      <Text>选择终点城市并沿军事工程师的移动路径单向自动铺设铁路，不受通商距离限制。</Text>
     </Row>
     <Row Tag="LOC_CGT_ACTION_AUTO_RAILROAD_DESC" Language="en_US">
-      <Text>Choose a destination city and automatically build railroads one-way along the trade route path.</Text>
+      <Text>Choose a destination city and automatically build railroads one-way along the Military Engineer's movement path, without a trade-route distance limit.</Text>
     </Row>
 
     <Row Tag="LOC_CGT_ACTION_AUTO_RAILROAD_ACTIVE_DESC" Language="zh_Hans_CN">
@@ -45,10 +45,10 @@
     </Row>
 
     <Row Tag="LOC_CGT_ACTION_NO_RAILROAD_DEST" Language="zh_Hans_CN">
-      <Text>当前城市没有可达的商路寻路目标城市。</Text>
+      <Text>当前城市没有军事工程师可到达的铁路目标城市。</Text>
     </Row>
     <Row Tag="LOC_CGT_ACTION_NO_RAILROAD_DEST" Language="en_US">
-      <Text>No reachable trade-route destination city from this city.</Text>
+      <Text>No railroad destination city is reachable by this Military Engineer.</Text>
     </Row>
 
     <Row Tag="LOC_CGT_ACTION_TRANSFER_CITY_NAME" Language="zh_Hans_CN">
@@ -81,7 +81,7 @@
     </Row>
 
     <Row Tag="LOC_CGT_RR_CHOOSER_SELECT_PROMPT" Language="zh_Hans_CN">
-      <Text>从下方列表选择终点城市以预览商路铁路路线。</Text>
+      <Text>从下方列表选择终点城市以预览铁路路线。</Text>
     </Row>
     <Row Tag="LOC_CGT_RR_CHOOSER_SELECT_PROMPT" Language="en_US">
       <Text>Select a destination city below to preview the railroad route.</Text>

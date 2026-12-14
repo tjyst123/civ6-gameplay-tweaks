@@ -4,7 +4,7 @@
 
 - 仓库：`git@github.com:tjyst123/civ6-gameplay-tweaks.git`（分支 `master`）
 - Mod 名称：`Civ6 Gameplay Tweaks`
-- Mod ID：`7f4c9a2e-6d31-4b8e-9a5c-2e8b1f0d6c41`（`version="3"`）
+- Mod ID：`7f4c9a2e-6d31-4b8e-9a5c-2e8b1f0d6c41`（`version="4"`）
 - 目标环境：Windows 最新版《文明 6：风云变幻》（`4873eb62-8ccc-4574-b784-dda455e74e68`），兼容 **Better Balanced Game (BBG)**（软引用 `cb84075d-5007-4207-b662-c35a5f7be260`）
 - 当前状态：
   - 已完成全部代码、UI、本地化（中/英双语 35 个词条）、`README.md` 与打包脚本交付。
@@ -12,6 +12,7 @@
   - 2026-12-13 双端联机实测确认 `version="2"` 仍在第 6–12 回合出现 `NetSyncSnapshot` 不同步（先出现 `AI::CityBuild` / `Map` / 城邦与蛮族单位分叉，随后在 Turn 12 出现 `PlayerTechs 63` 与 `Barbarian:Manager` 失步并触发强制重载），根因是其余 Gameplay 脚本仍在异步 `Events.*` 回调及未持久化本地 Lua 队列中改写模拟状态，且 `DISTRICT_CITY_CENTER` 挂载每城实例化 96 个 `DynamicModifier`。
   - 2026-12-14 全面重构为 `version="3"`：全部四个 Gameplay 脚本改为仅订阅同步 `GameEvents.*` 且移除脚本加载期顶层状态写操作；`CGT_Barbarians.lua` 移除 `m_PendingDestroyQueue`/`m_BlockedCampPlots` 并改用同步对象属性与按 `unitID` 排序的回合边界销毁；`CGT_EraScore.lua` 改用 `OnTechnologyResearched` / `OnCivicCulturevated` 加回合边界幂等扫描；`CGT_MilitaryEngineer.lua` 改用 `GameEvents.OnUnitMoved` 并修复失败步进 `CGT_RR_Index` 回滚与 `Map.GetUnitsAt(pPlot)` 传参；`CGT_GameplayTweaks.sql` 改挂 `BUILDING_PALACE`；`CGT_CityStateWarRules.lua` 配合新增 `UI/CGT_CityStateWarSync.xml/.lua` 桥接实现单人与多人全量支持。
   - 静态与真实游戏数据库（`DebugGameplay.sqlite`）验证已通过；更新到 `version="3"` 后的多人连续回合与功能点 Windows 实机验证仍待执行。
+  - 2026-12-15 升级至 `version="4"`：自动铁路从商路寻路改为军事工程师普通单位移动寻路，取消继承自商人的通商距离限制；目的地权限、外邦城市外相邻格终点及逐格施工规则保持不变。
 
 ## 2. 目录结构与加载架构
 
@@ -35,7 +36,7 @@ civ6-gameplay-tweaks/
 ├── README.md                         # 面向玩家的安装与功能说明
 ├── HANDOFF.md                        # 本交接文档（打包时排除）
 └── dist/                             # 打包输出目录（Git 忽略）
-    └── Civ6GameplayTweaks-v3.zip
+    └── Civ6GameplayTweaks-v4.zip
 ```
 
 ### 2.1 BBG 兼容设计原则
@@ -52,7 +53,7 @@ civ6-gameplay-tweaks/
   - **联机同步铁律**：Gameplay 脚本禁止订阅异步串行事件 `Events.*`，禁止在模块顶层加载阶段写入任何游戏/地块/单位/玩家状态，禁止在模块局部 Lua 表中保存跨帧队列或待同步状态；一切状态写入必须位于确定性 `GameEvents.*` 或 `EXECUTE_SCRIPT` 回调内，并使用 `Plot` / `Unit` / `Player` / `Game` 的持久化属性。
   - 状态修改（`:SetProperty`、`ImprovementBuilder`、`RouteBuilder`、`UnitManager.MoveUnit/PlaceUnit/ChangeMovesRemaining`、`Game.GetEras():ChangePlayerEraScore`）只能放在此上下文。
 - `UI/*.lua` 运行在 **InGame UI 上下文**：
-  - `TradeManager:GetTradeRoutePath(...)`、`UILens`、`UI.DarkenLightenColor(...)` 与按钮渲染只能放在 UI 上下文。
+  - `UnitManager.GetMoveToPathEx(...)`、`UILens`、`UI.DarkenLightenColor(...)` 与按钮渲染只能放在 UI 上下文。
   - `.modinfo` 的 `<AddUserInterfaces>` 只列 `.xml` 文件名，同 basename 的 `.lua` 由引擎自动配对加载（需同时列入 `<Files>`）。
   - UI 向 Gameplay 发指令统一使用 `UI.RequestPlayerOperation(localPlayerID, PlayerOperations.EXECUTE_SCRIPT, kParameters)`，且 `kParameters` 必须为**严格扁平表**（禁止嵌套子表，否则引擎崩溃）。
 
@@ -87,7 +88,7 @@ civ6-gameplay-tweaks/
    - 蛮族科技按存活主要文明平均已研究科技数与平均最高时代动态加减；仅当全图尚无主要文明拥有科技（`avgTechCount == 0`）时临时保留 `TECH_BRONZE_WORKING` 以保证开局营地长矛兵防守。
 2. **军事工程师（`Scripts/CGT_MilitaryEngineer.lua` + `UI/CGT_*.xml/.lua`）**：
    - `UnitPanel` 注入两枚原生风格按钮：`ICON_UNITOPERATION_MAKE_TRADE_ROUTE`（自动修建铁路）与 `ICON_UNITOPERATION_TELEPORT_TO_CITY`（转移至其他己方城市）。
-   - `CGT_RailroadChooser` 复用 `TradeManager:GetTradeRoutePath`、`TradeRoutes` 地图滤镜及隧道分段渲染，排除经停外邦市中心与当前缺乏 `TECH_SHIPBUILDING`/`TECH_CARTOGRAPHY` 的涉水路线；支持“全部/己方/外邦”筛选及原位选中高亮（不重置滚动条位置）。
+   - `CGT_RailroadChooser` 使用 `UnitManager.GetMoveToPathEx` 按军事工程师自身的地形、国界、科技、水域和山脉隧道移动规则寻路，不再调用 `TradeManager:GetTradeRoutePath`，因此不受通商距离限制；`TradeRoutes` 地图滤镜仅用于路线预览。外邦目标城市仍以工程师可达的相邻格为终点，支持“全部/己方/外邦”筛选及原位选中高亮（不重置滚动条位置）。
    - 自动修路每修一格新铁路消耗 1 移动力与当前 DB 规定的战略资源（修复已被掠夺的既有铁路不重复消耗资源）；移动到外邦目标城市前一格即视作单向完工；监听 `GameEvents.OnUnitMoved`，若单位偏离 `pathPlots[CGT_RR_Index]` 则自动取消任务，移动失败暂停时自动回滚 `CGT_RR_Index`。
 3. **时代分（`Scripts/CGT_EraScore.lua`）**：
    - 监听 `GameEvents.OnTechnologyResearched` / `GameEvents.OnCivicCulturevated` 并在 `PlayerTurnStartComplete` / `OnPlayerTurnEnded` / `OnGameTurnEnded` 对非可重复科技市政做幂等补漏（兼容部落村庄、大科学家、尤里卡等路径），若所属时代严格高于当前世界时代，立刻 `Game.GetEras():ChangePlayerEraScore(playerID, 1)`。
@@ -104,7 +105,7 @@ civ6-gameplay-tweaks/
 
 ### 4.1 已生成的 Mod 压缩包
 
-- 打包产物：`dist/Civ6GameplayTweaks-v3.zip`
+- 打包产物：`dist/Civ6GameplayTweaks-v4.zip`
 - 解压安装到 Windows 默认 Mod 目录：
   ```text
   Documents\My Games\Sid Meier's Civilization VI\Mods\
@@ -114,7 +115,7 @@ civ6-gameplay-tweaks/
 ### 4.2 后续修改后重新打包命令（Windows PowerShell 仓库根目录执行）
 
 ```powershell
-uv run python -c "import os, zipfile, xml.etree.ElementTree as ET; root = r'D:\code\civ6-gameplay-tweaks'; out_zip = os.path.join(root, 'dist', 'Civ6GameplayTweaks-v3.zip'); os.makedirs(os.path.dirname(out_zip), exist_ok=True); modinfo = ET.parse(os.path.join(root, 'Civ6GameplayTweaks.modinfo')).getroot(); include_files = ['Civ6GameplayTweaks.modinfo', 'README.md'] + [el.text.strip() for el in modinfo.findall('./Files/File') if el.text]; zf = zipfile.ZipFile(out_zip, 'w', compression=zipfile.ZIP_DEFLATED); [zf.write(os.path.join(root, rel), arcname=f'Civ6GameplayTweaks/{rel}') for rel in include_files]; zf.close(); print('Packaged:', out_zip, len(include_files), 'files')"
+uv run python -c "import os, zipfile, xml.etree.ElementTree as ET; root = r'D:\code\civ6-gameplay-tweaks'; out_zip = os.path.join(root, 'dist', 'Civ6GameplayTweaks-v4.zip'); os.makedirs(os.path.dirname(out_zip), exist_ok=True); modinfo = ET.parse(os.path.join(root, 'Civ6GameplayTweaks.modinfo')).getroot(); include_files = ['Civ6GameplayTweaks.modinfo', 'README.md'] + [el.text.strip() for el in modinfo.findall('./Files/File') if el.text]; zf = zipfile.ZipFile(out_zip, 'w', compression=zipfile.ZIP_DEFLATED); [zf.write(os.path.join(root, rel), arcname=f'Civ6GameplayTweaks/{rel}') for rel in include_files]; zf.close(); print('Packaged:', out_zip, len(include_files), 'files')"
 ```
 
 ## 5. Windows 实机联调清单与重点关注项

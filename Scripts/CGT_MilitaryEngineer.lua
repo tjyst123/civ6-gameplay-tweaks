@@ -1,7 +1,7 @@
 -- ===========================================================================
 -- CGT_MilitaryEngineer.lua
 -- Gameplay Script:
---   1. One-way Auto-Build Railroad along a TradeManager route path sent from UI.
+--   1. One-way Auto-Build Railroad along a unit-movement path sent from UI.
 --   2. City-to-City Transfer for Military Engineers (mirroring Trader behavior).
 --   3. Dynamically reads ROUTE_RAILROAD prereq tech and resource costs from DB
 --      to remain compatible with both vanilla Gathering Storm and BBG.
