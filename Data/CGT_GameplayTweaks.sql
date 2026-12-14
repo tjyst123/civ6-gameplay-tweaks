@@ -11,13 +11,14 @@ SET DefaultValue = DefaultValue * 0.5
 WHERE PseudoYieldType LIKE 'PSEUDOYIELD_GPP_%';
 
 -- ===========================================================================
--- City-State War Rules
+-- City-State War Rules (Single-Player & Multiplayer)
 -- ===========================================================================
 -- A major civilization may declare war on another civilization's city-state
 -- only when it can declare war on that city-state's suzerain (or is already at
--- war with the suzerain). The Gameplay Lua script writes this result to a
--- property on each attacker's capital; these dynamic modifiers turn that
--- property into an engine-level ban for the matching city-state.
+-- war with the suzerain). Scripts/CGT_CityStateWarRules.lua writes this result
+-- to a property on each attacker's capital plot; these dynamic modifiers attach
+-- via BUILDING_PALACE (only capitals, minimizing DynamicModifier AutoArchives)
+-- and turn that property into an engine-level ban for the matching city-state.
 
 -- Ban the normal city-state declaration action.
 INSERT INTO Modifiers (ModifierId, ModifierType)
@@ -68,7 +69,7 @@ FROM Civilizations
 WHERE StartingCivilizationLevelType = 'CIVILIZATION_LEVEL_CITY_STATE';
 
 -- Attach the two bans only to the attacker's team while the matching capital
--- property is set. The dynamic requirement is removed when the property is
+-- plot property is set. The dynamic requirement is removed when the property is
 -- reset to zero after the suzerain becomes attackable again.
 INSERT INTO RequirementSets (RequirementSetId, RequirementSetType)
 VALUES ('CGT_PLAYER_IS_TEAM_MEMBER', 'REQUIREMENTSET_TEST_ALL');
@@ -87,13 +88,6 @@ INSERT INTO RequirementSetRequirements (RequirementSetId, RequirementId)
 SELECT
     'CGT_CS_WAR_BLOCK_' || CivilizationType || '_OWNER_REQUIREMENTS',
     'CGT_CS_WAR_BLOCK_' || CivilizationType || '_PROPERTY'
-FROM Civilizations
-WHERE StartingCivilizationLevelType = 'CIVILIZATION_LEVEL_CITY_STATE';
-
-INSERT INTO RequirementSetRequirements (RequirementSetId, RequirementId)
-SELECT
-    'CGT_CS_WAR_BLOCK_' || CivilizationType || '_OWNER_REQUIREMENTS',
-    'REQUIRES_CITY_HAS_PALACE'
 FROM Civilizations
 WHERE StartingCivilizationLevelType = 'CIVILIZATION_LEVEL_CITY_STATE';
 
@@ -154,16 +148,18 @@ SELECT
 FROM Civilizations
 WHERE StartingCivilizationLevelType = 'CIVILIZATION_LEVEL_CITY_STATE';
 
-INSERT INTO DistrictModifiers (DistrictType, ModifierId)
+-- Attach only to BUILDING_PALACE (major civ capitals) instead of DISTRICT_CITY_CENTER
+-- so non-capital cities do not instantiate 96 unnecessary DynamicModifiers.
+INSERT INTO BuildingModifiers (BuildingType, ModifierId)
 SELECT
-    'DISTRICT_CITY_CENTER',
+    'BUILDING_PALACE',
     'CGT_CS_WAR_BLOCK_' || CivilizationType || '_ATTACH_MINOR'
 FROM Civilizations
 WHERE StartingCivilizationLevelType = 'CIVILIZATION_LEVEL_CITY_STATE';
 
-INSERT INTO DistrictModifiers (DistrictType, ModifierId)
+INSERT INTO BuildingModifiers (BuildingType, ModifierId)
 SELECT
-    'DISTRICT_CITY_CENTER',
+    'BUILDING_PALACE',
     'CGT_CS_WAR_BLOCK_' || CivilizationType || '_ATTACH_SURPRISE'
 FROM Civilizations
 WHERE StartingCivilizationLevelType = 'CIVILIZATION_LEVEL_CITY_STATE';

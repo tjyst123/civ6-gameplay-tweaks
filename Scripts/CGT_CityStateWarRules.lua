@@ -6,14 +6,14 @@
 --
 --   War on the city-state remains independent: this script only blocks or
 --   permits the city-state declaration and never declares war on its suzerain.
+--
+-- Multiplayer safety:
+--   All shared capital plot property writes execute strictly inside synchronous
+--   GameEvents handlers (including GameEvents.CGT_RefreshCityStateWarLocks
+--   triggered via replicated PlayerOperations.EXECUTE_SCRIPT from
+--   UI/CGT_CityStateWarSync.lua). Never subscribes to Events.* or mutates
+--   state at script load time.
 -- ===========================================================================
-
--- These rules mutate shared plot properties from Events callbacks whose timing
--- is client-local. Keep the feature single-player-only until all state changes
--- are routed through one replicated gameplay operation.
-if GameConfiguration.IsAnyMultiplayer() then
-    return
-end
 
 local CAPITAL_LOCK_PREFIX = "CGT_CS_WAR_BLOCK_"
 
@@ -23,6 +23,7 @@ for row in GameInfo.Civilizations() do
         table.insert(MINOR_CIV_TYPES, row.CivilizationType)
     end
 end
+table.sort(MINOR_CIV_TYPES)
 
 local function IsEligibleMajor(playerID)
     local pPlayer = Players[playerID]
@@ -103,29 +104,26 @@ local function RefreshCityStateWarLocksForPlayer(playerID)
     end
 end
 
-local function RefreshCityStateWarLocks()
+function RefreshCityStateWarLocks()
     for _, playerID in ipairs(PlayerManager.GetAliveMajorIDs()) do
         RefreshCityStateWarLocksForPlayer(playerID)
     end
 end
 
-local function RegisterHandlers()
-    Events.AllianceAvailable.Add(RefreshCityStateWarLocks)
-    Events.AllianceEnded.Add(RefreshCityStateWarLocks)
-    Events.CapitalCityChanged.Add(RefreshCityStateWarLocks)
-    Events.CityLiberated.Add(RefreshCityStateWarLocks)
-    Events.DiplomacyDeclareWar.Add(RefreshCityStateWarLocks)
-    Events.DiplomacyMakePeace.Add(RefreshCityStateWarLocks)
-    Events.DiplomacyRelationshipChanged.Add(RefreshCityStateWarLocks)
-    Events.InfluenceChanged.Add(RefreshCityStateWarLocks)
-    Events.InfluenceGiven.Add(RefreshCityStateWarLocks)
-    Events.PlayerDefeat.Add(RefreshCityStateWarLocks)
-    Events.PlayerTurnActivated.Add(RefreshCityStateWarLocks)
-
-    GameEvents.CityBuilt.Add(RefreshCityStateWarLocks)
-    GameEvents.CityConquered.Add(RefreshCityStateWarLocks)
-    GameEvents.PlayerTurnStarted.Add(RefreshCityStateWarLocks)
+function OnRequestRefreshCityStateWarLocks(playerID, kParameters)
+    RefreshCityStateWarLocks()
 end
 
-RefreshCityStateWarLocks()
+local function RegisterHandlers()
+    GameEvents.CGT_RefreshCityStateWarLocks.Add(OnRequestRefreshCityStateWarLocks)
+    GameEvents.OnGameTurnStarted.Add(RefreshCityStateWarLocks)
+    GameEvents.OnGameTurnEnded.Add(RefreshCityStateWarLocks)
+    GameEvents.PlayerTurnStarted.Add(RefreshCityStateWarLocks)
+    GameEvents.PlayerTurnStartComplete.Add(RefreshCityStateWarLocks)
+    GameEvents.OnPlayerTurnEnded.Add(RefreshCityStateWarLocks)
+    GameEvents.CityBuilt.Add(RefreshCityStateWarLocks)
+    GameEvents.CityConquered.Add(RefreshCityStateWarLocks)
+    GameEvents.OnPlayerGaveInfluenceToken.Add(RefreshCityStateWarLocks)
+end
+
 RegisterHandlers()

@@ -4,14 +4,14 @@
 
 - 仓库：`git@github.com:tjyst123/civ6-gameplay-tweaks.git`（分支 `master`）
 - Mod 名称：`Civ6 Gameplay Tweaks`
-- Mod ID：`7f4c9a2e-6d31-4b8e-9a5c-2e8b1f0d6c41`（`version="2"`）
+- Mod ID：`7f4c9a2e-6d31-4b8e-9a5c-2e8b1f0d6c41`（`version="3"`）
 - 目标环境：Windows 最新版《文明 6：风云变幻》（`4873eb62-8ccc-4574-b784-dda455e74e68`），兼容 **Better Balanced Game (BBG)**（软引用 `cb84075d-5007-4207-b662-c35a5f7be260`）
 - 当前状态：
   - 已完成全部代码、UI、本地化（中/英双语 35 个词条）、`README.md` 与打包脚本交付。
   - 2026-12-08 新增 AI 伟人估值减半与“城邦宣战跟随宗主限制”规则，并纳入静态校验范围。
-  - 2026-12-13 双端联机日志确认 PR #3 新增的城邦宣战规则会在第 9 回合触发模拟状态分叉；该规则现改为仅单人启用，多人局在执行脚本逻辑前直接退出。
-  - macOS 本地原有静态检查通过（XML/modinfo 结构与文件一致性、42 个 UI 控件绑定、`LOC_CGT_*` 双语完整度、`sqlite3` SQL 执行、Lua 脚本块平衡/词法顺序/Gameplay-UI 上下文隔离/扁平参数表/零 emoji）。
-  - **Windows 实机（风云变幻原版及开启 BBG）运行验证尚未执行**，需要在 Windows 端按第 5 节清单完成实机联调。
+  - 2026-12-13 双端联机实测确认 `version="2"` 仍在第 6–12 回合出现 `NetSyncSnapshot` 不同步（先出现 `AI::CityBuild` / `Map` / 城邦与蛮族单位分叉，随后在 Turn 12 出现 `PlayerTechs 63` 与 `Barbarian:Manager` 失步并触发强制重载），根因是其余 Gameplay 脚本仍在异步 `Events.*` 回调及未持久化本地 Lua 队列中改写模拟状态，且 `DISTRICT_CITY_CENTER` 挂载每城实例化 96 个 `DynamicModifier`。
+  - 2026-12-14 全面重构为 `version="3"`：全部四个 Gameplay 脚本改为仅订阅同步 `GameEvents.*` 且移除脚本加载期顶层状态写操作；`CGT_Barbarians.lua` 移除 `m_PendingDestroyQueue`/`m_BlockedCampPlots` 并改用同步对象属性与按 `unitID` 排序的回合边界销毁；`CGT_EraScore.lua` 改用 `OnTechnologyResearched` / `OnCivicCulturevated` 加回合边界幂等扫描；`CGT_MilitaryEngineer.lua` 改用 `GameEvents.OnUnitMoved` 并修复失败步进 `CGT_RR_Index` 回滚与 `Map.GetUnitsAt(pPlot)` 传参；`CGT_GameplayTweaks.sql` 改挂 `BUILDING_PALACE`；`CGT_CityStateWarRules.lua` 配合新增 `UI/CGT_CityStateWarSync.xml/.lua` 桥接实现单人与多人全量支持。
+  - 静态与真实游戏数据库（`DebugGameplay.sqlite`）验证已通过；更新到 `version="3"` 后的多人连续回合与功能点 Windows 实机验证仍待执行。
 
 ## 2. 目录结构与加载架构
 
@@ -30,11 +30,12 @@ civ6-gameplay-tweaks/
 ├── UI/                               # AddUserInterfaces (Context=InGame, LoadOrder=25000, 前端 UI 线程)
 │   ├── CGT_EngineerUnitPanel.xml / .lua
 │   ├── CGT_RailroadChooser.xml / .lua
-│   └── CGT_EngineerTransferChooser.xml / .lua
+│   ├── CGT_EngineerTransferChooser.xml / .lua
+│   └── CGT_CityStateWarSync.xml / .lua
 ├── README.md                         # 面向玩家的安装与功能说明
 ├── HANDOFF.md                        # 本交接文档（打包时排除）
 └── dist/                             # 打包输出目录（Git 忽略）
-    └── Civ6GameplayTweaks-v2.zip
+    └── Civ6GameplayTweaks-v3.zip
 ```
 
 ### 2.1 BBG 兼容设计原则
@@ -48,6 +49,7 @@ civ6-gameplay-tweaks/
 
 - `Scripts/*.lua` 运行在 **Gameplay 上下文**：
   - 禁止调用 `Game.GetLocalPlayer()`、`Game.GetTradeManager()`、`ContextPtr`、`UILens`、`UI.GetHeadSelectedUnit()`。
+  - **联机同步铁律**：Gameplay 脚本禁止订阅异步串行事件 `Events.*`，禁止在模块顶层加载阶段写入任何游戏/地块/单位/玩家状态，禁止在模块局部 Lua 表中保存跨帧队列或待同步状态；一切状态写入必须位于确定性 `GameEvents.*` 或 `EXECUTE_SCRIPT` 回调内，并使用 `Plot` / `Unit` / `Player` / `Game` 的持久化属性。
   - 状态修改（`:SetProperty`、`ImprovementBuilder`、`RouteBuilder`、`UnitManager.MoveUnit/PlaceUnit/ChangeMovesRemaining`、`Game.GetEras():ChangePlayerEraScore`）只能放在此上下文。
 - `UI/*.lua` 运行在 **InGame UI 上下文**：
   - `TradeManager:GetTradeRoutePath(...)`、`UILens`、`UI.DarkenLightenColor(...)` 与按钮渲染只能放在 UI 上下文。
@@ -63,6 +65,7 @@ civ6-gameplay-tweaks/
 | `CGT_StartAutoRailroad` | `UI/CGT_RailroadChooser.lua` | `UnitID`, `DestOwner`, `DestCityID`, `DestName`, `PathCSV` | 校验工程师在己方市中心、有移动力且首格匹配后写入任务并立即执行本回合步进 |
 | `CGT_CancelAutoRailroad` | `UI/CGT_EngineerUnitPanel.lua` | `UnitID` | 清除任务属性并在单位位置显示取消提示 |
 | `CGT_TransferEngineerToCity` | `UI/CGT_EngineerTransferChooser.lua` | `UnitID`, `DestCityID` | 校验目标城非当前城且无其他支援单位占用后执行 `UnitManager.PlaceUnit` 并清空剩余移动力 |
+| `CGT_RefreshCityStateWarLocks` | `UI/CGT_CityStateWarSync.lua` | （无额外参数） | 在本地回合激活时由 UI 桥接发送，同步重算所有存活主要文明首都地块上的城邦宣战锁定属性 |
 
 ### 3.2 存档持久化属性（`:SetProperty` / `:GetProperty`）
 
@@ -70,7 +73,7 @@ civ6-gameplay-tweaks/
 | --- | --- | --- |
 | `Game` | `CGT_BarbInitDone` | 标记开局/中途加载时的已有营地与单位清点已完成 |
 | `Game` | `CGT_LastYieldEraCheckTurn` | 10 回合经济/信仰第一时代分检查的读档去重回合号 |
-| `Plot`（营地地块） | `CGT_CampActive`, `CGT_CampSpawnCount` | 标识当前活跃营地及该营地累计生命周期已生成单位数（上限 5，死亡不退还；营地移除时清空） |
+| `Plot`（营地或被禁地块） | `CGT_CampActive`, `CGT_CampSpawnCount`, `CGT_BlockedCampTurn` | 标识当前活跃营地及该营地累计生命周期已生成单位数（上限 5，死亡不退还；营地移除时清空），以及文艺复兴及之后被拦截营地的当回合清扫标记 |
 | `Plot`（主要文明首都） | `CGT_CS_WAR_BLOCK_<MinorCivilizationType>` | 标记该玩家当前是否因宗主外交状态而不能宣战对应类型城邦；动态修饰器据此附加以城邦为目标的宣战禁令 |
 | `Unit`（蛮族单位） | `CGT_BarbTracked`, `CGT_BarbSpawnTurn`, `CGT_BarbUnmatchedTurn`, `CGT_PendingDestroy` | 读档防重、与同期 `ImprovementAddedToMap` 乱序对账、标记待延迟销毁单位 |
 | `Unit`（军事工程师） | `CGT_RR_Active`, `CGT_RR_PathCSV`, `CGT_RR_Index`, `CGT_RR_DestOwner`, `CGT_RR_DestCityID`, `CGT_RR_DestName`, `CGT_RR_PausedTurn` | 自动修路任务全量状态（支持跨回合与保存/读档续跑） |
@@ -80,54 +83,38 @@ civ6-gameplay-tweaks/
 
 1. **蛮族营地（`Data/CGT_GameplayTweaks.sql` + `Scripts/CGT_Barbarians.lua`）**：
    - SQL 将 `BARBARIAN_TECH_PERCENT` 设为 `100`，防止引擎在平均线前提前解锁科技。
-   - 营地生命周期 5 兵上限通过广度优先邻接格搜索（半径 3，兼容圆柱地图跨边界包裹）匹配最近营地，排除俘获的平民单位（`FORMATION_CLASS_CIVILIAN`）及无营地来源的游击队/叛军；超限或文艺复兴及之后新刷营地单位通过 `m_PendingDestroyQueue` 在 `Events.GameCoreEventPublishComplete`（及 `OnGameTurnStarted` 兜底）延迟销毁，避免在 `Events.UnitAddedToMap` 内同步 `Destroy` 引起旗帜残留或崩溃。
+   - 营地生命周期 5 兵上限通过广度优先邻接格搜索（半径 3，兼容圆柱地图跨边界包裹）匹配最近营地，排除俘获的平民单位（`FORMATION_CLASS_CIVILIAN`）及无营地来源的游击队/叛军；仅通过同步 `GameEvents`（`UnitCreated` / `UnitInitialized` / `OnUnitMoved` / `OnTechnologyResearched` 与各回合边界事件）维护状态。超限或文艺复兴及之后新刷营地单位在创建事件内立即清零移动力并写入 `CGT_PendingDestroy`，随后在确定的回合边界按 `unitID` 升序销毁（避免在 `UnitCreated` 内重入 `Destroy` 或使用不同步的内存队列）。
    - 蛮族科技按存活主要文明平均已研究科技数与平均最高时代动态加减；仅当全图尚无主要文明拥有科技（`avgTechCount == 0`）时临时保留 `TECH_BRONZE_WORKING` 以保证开局营地长矛兵防守。
 2. **军事工程师（`Scripts/CGT_MilitaryEngineer.lua` + `UI/CGT_*.xml/.lua`）**：
    - `UnitPanel` 注入两枚原生风格按钮：`ICON_UNITOPERATION_MAKE_TRADE_ROUTE`（自动修建铁路）与 `ICON_UNITOPERATION_TELEPORT_TO_CITY`（转移至其他己方城市）。
    - `CGT_RailroadChooser` 复用 `TradeManager:GetTradeRoutePath`、`TradeRoutes` 地图滤镜及隧道分段渲染，排除经停外邦市中心与当前缺乏 `TECH_SHIPBUILDING`/`TECH_CARTOGRAPHY` 的涉水路线；支持“全部/己方/外邦”筛选及原位选中高亮（不重置滚动条位置）。
-   - 自动修路每修一格新铁路消耗 1 移动力与当前 DB 规定的战略资源（修复已被掠夺的既有铁路不重复消耗资源）；移动到外邦目标城市前一格即视作单向完工；若单位被手动移动或传送偏离 `pathPlots[CGT_RR_Index]` 则自动取消任务。
+   - 自动修路每修一格新铁路消耗 1 移动力与当前 DB 规定的战略资源（修复已被掠夺的既有铁路不重复消耗资源）；移动到外邦目标城市前一格即视作单向完工；监听 `GameEvents.OnUnitMoved`，若单位偏离 `pathPlots[CGT_RR_Index]` 则自动取消任务，移动失败暂停时自动回滚 `CGT_RR_Index`。
 3. **时代分（`Scripts/CGT_EraScore.lua`）**：
-   - 监听 `Events.ResearchCompleted` / `Events.CivicCompleted`，若科技/市政所属时代的 `ChronologyIndex`（回退 `Index`）严格大于当前世界时代，立刻 `Game.GetEras():ChangePlayerEraScore(playerID, 1)`。
+   - 监听 `GameEvents.OnTechnologyResearched` / `GameEvents.OnCivicCulturevated` 并在 `PlayerTurnStartComplete` / `OnPlayerTurnEnded` / `OnGameTurnEnded` 对非可重复科技市政做幂等补漏（兼容部落村庄、大科学家、尤里卡等路径），若所属时代严格高于当前世界时代，立刻 `Game.GetEras():ChangePlayerEraScore(playerID, 1)`。
    - 每 10 回合（`currentTurn > startTurn` 且 `currentTurn % 10 == 0`）对比净回合金币（`GetGoldYield() - GetTotalMaintenance()`）与回合信仰（`GetFaithYield()`），最高者（收入 > 0，并列第一同获奖励）各 `+1` 时代分。
 4. **AI 伟人倾向（`Data/CGT_GameplayTweaks.sql`）**：
    - 对 `PseudoYields` 中所有 `PSEUDOYIELD_GPP_*` 执行 `DefaultValue = DefaultValue * 0.5`，只降低 AI 基础估值，不改变实际伟人点数产出。
-5. **城邦宣战（`Data/CGT_GameplayTweaks.sql` + `Scripts/CGT_CityStateWarRules.lua`）**：
-   - 该模块仅限单人游戏；`GameConfiguration.IsAnyMultiplayer()` 为真时脚本在任何状态修改前退出。多人局不写首都地块属性，因此数据库中的动态宣战修饰器保持不激活。
-   - 脚本遍历存活主要文明、存活城邦及其宗主，使用 `CanDeclareWarOn(suzerainID)` 与 `IsAtWarWith(suzerainID)` 计算攻击方能否对宗主开战。
-   - 结果显示在攻击方首都地块属性上；数据库为每种城邦动态生成 `MODIFIER_PLAYER_ADJUST_BANNED_DIPLOMATIC_ACTION_SPECIFIC_CIVILIZATION`，在属性为 1 时仅禁止攻击方团队宣战该城邦。
+5. **城邦宣战（`Data/CGT_GameplayTweaks.sql` + `Scripts/CGT_CityStateWarRules.lua` + `UI/CGT_CityStateWarSync.xml/.lua`）**：
+   - 单人局与多人联机均启用；所有写操作位于 `GameEvents.*`（含 `CGT_RefreshCityStateWarLocks`、`OnGameTurnStarted`、`OnGameTurnEnded`、`PlayerTurnStarted`、`PlayerTurnStartComplete`、`OnPlayerTurnEnded`、`CityBuilt`、`CityConquered`、`OnPlayerGaveInfluenceToken`）。
+   - `UI/CGT_CityStateWarSync.lua` 监听外交/同盟/影响力/迁都/解放等本地 `Events.*`，按涉及玩家归属（当前玩家、或纯 AI 事件由房主兜底）在 `IsTurnActive()` 时通过 `UI.RequestPlayerOperation(..., PlayerOperations.EXECUTE_SCRIPT, { OnStart = "CGT_RefreshCityStateWarLocks" })` 推送到同步网络操作流。
+   - 脚本遍历存活主要文明、存活城邦及其宗主，使用 `CanDeclareWarOn(suzerainID)` 与 `IsAtWarWith(suzerainID)` 计算攻击方能否对宗主开战，并写入攻击方首都地块属性；数据库为每种城邦动态生成 `MODIFIER_PLAYER_ADJUST_BANNED_DIPLOMATIC_ACTION_SPECIFIC_CIVILIZATION`，挂接至 `BUILDING_PALACE`（仅首都实例化，大幅减少 `DynamicModifier` 同步数量）。
    - 禁令覆盖 `DIPLOACTION_DECLARE_WAR_MINOR_CIV` 与 `DIPLOACTION_DECLARE_SURPRISE_WAR`，不修改城邦或宗主之间的战争状态，也不会在宣战后自动向宗主宣战。
 
 ## 4. 打包与 Windows 安装步骤
 
 ### 4.1 已生成的 Mod 压缩包
 
-- 打包产物：`dist/Civ6GameplayTweaks-v2.zip`
+- 打包产物：`dist/Civ6GameplayTweaks-v3.zip`
 - 解压安装到 Windows 默认 Mod 目录：
   ```text
   Documents\My Games\Sid Meier's Civilization VI\Mods\
   ```
 - 解压后目录结构应为 `...\Mods\Civ6GameplayTweaks\Civ6GameplayTweaks.modinfo`（注意不要多套一层目录），随后在游戏主菜单“额外内容 -> 模组”中启用 `Civ6 Gameplay Tweaks`。
 
-### 4.2 后续修改后重新打包命令（macOS 仓库根目录执行）
+### 4.2 后续修改后重新打包命令（Windows PowerShell 仓库根目录执行）
 
-```bash
-/Users/bytedance/.local/share/uv/python/cpython-3.11-macos-aarch64-none/bin/python3 - <<'EOF'
-import os, zipfile, xml.etree.ElementTree as ET
-
-root = "/Users/bytedance/code/civ6-gameplay-tweaks"
-out_zip = os.path.join(root, "dist", "Civ6GameplayTweaks-v2.zip")
-os.makedirs(os.path.dirname(out_zip), exist_ok=True)
-
-modinfo = ET.parse(os.path.join(root, "Civ6GameplayTweaks.modinfo")).getroot()
-include_files = ["Civ6GameplayTweaks.modinfo", "README.md"] + [
-    el.text.strip() for el in modinfo.findall("./Files/File") if el.text
-]
-
-with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-    for rel in include_files:
-        zf.write(os.path.join(root, rel), arcname=f"Civ6GameplayTweaks/{rel}")
-print("Packaged:", out_zip, len(include_files), "files")
-EOF
+```powershell
+uv run python -c "import os, zipfile, xml.etree.ElementTree as ET; root = r'D:\code\civ6-gameplay-tweaks'; out_zip = os.path.join(root, 'dist', 'Civ6GameplayTweaks-v3.zip'); os.makedirs(os.path.dirname(out_zip), exist_ok=True); modinfo = ET.parse(os.path.join(root, 'Civ6GameplayTweaks.modinfo')).getroot(); include_files = ['Civ6GameplayTweaks.modinfo', 'README.md'] + [el.text.strip() for el in modinfo.findall('./Files/File') if el.text]; zf = zipfile.ZipFile(out_zip, 'w', compression=zipfile.ZIP_DEFLATED); [zf.write(os.path.join(root, rel), arcname=f'Civ6GameplayTweaks/{rel}') for rel in include_files]; zf.close(); print('Packaged:', out_zip, len(include_files), 'files')"
 ```
 
 ## 5. Windows 实机联调清单与重点关注项
@@ -136,14 +123,14 @@ EOF
    - 打开 `Documents\My Games\Sid Meier's Civilization VI\Logs\Database.log`，确认无 SQL 错误及 `BARBARIAN_TECH_PERCENT` 被正确覆写为 `100`。
    - 打开 `Lua.log`，确认无 `nil value`、`attempt to call` 或缺失 `LOC_CGT_*` 标签报错。
    - 通过 FireTuner 或数据库浏览器确认九类 `PSEUDOYIELD_GPP_*` 的 `DefaultValue` 均为 `0.25`，并确认所有城邦均生成 `CGT_CS_WAR_BLOCK_*` 修饰器。
-2. **城邦宣战矩阵（单人）**：
+2. **城邦宣战矩阵（单人 + 多人联机）**：
    - 宗主宣友：攻击方不能宣战其城邦；单位攻击与 AI 宣战同样被拦截。
    - 宗主同盟：攻击方不能宣战其城邦。
    - 宗主刚停战：攻击方在停战保护期内不能宣战其城邦；保护期结束后回合刷新即解除。
    - 宗主可被宣战：攻击方可以宣战其城邦，但不会因此与宗主开战。
    - 已与宗主交战：攻击方可以宣战其城邦。
-   - 宗主易主：城邦限制应在下一次影响力、外交或回合事件后同步。
-   - 多人模式：确认脚本完全跳过，并连续完成至少 20 个回合，检查 `net_message_debug.log` 中所有 `NetSyncSnapshot` 均为零差异。
+   - 宗主易主与回合内外交刷新：确认在单人与多人回合内结盟、宣友、送使者后属性及时同步。
+   - 多人模式：双方更新到同一份 `version="3"` 包后开新局或从分叉前存档连续完成至少 20 个回合，检查 `net_message_debug.log` 中所有 `NetSyncSnapshot` 均为 `numDeltaArchives=0`，同时确认 `numAutoArchives` 相比 `BUILDING_PALACE` 前显著减少。
 3. **重点运行时 API 实测点**（静态检查无法验证 C++ 引擎绑定返回值）：
    - `CGT_EraScore.lua` 中 Gameplay 上下文的 `pReligion:GetFaithYield()` 是否正常返回数值；若某补丁版 Gameplay 上下文未暴露该方法，需改用 UI 侧读取并通过 `EXECUTE_SCRIPT` 上报或改为城市/回合计算。
    - `CGT_Barbarians.lua` 中 `pBarbTechs:SetTech(idx, false)` 撤销蛮族科技后，与 `BARBARIAN_TECH_PERCENT = 100` 配合是否能稳定压住蛮族不提前产高级兵；同时检查单营地累计出兵至第 6 个单位时是否被清除且地图旗帜无残留。

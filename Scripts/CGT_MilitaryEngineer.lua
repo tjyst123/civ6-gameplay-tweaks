@@ -153,7 +153,7 @@ local function GetUnitsAtPlot(pPlot)
         return Units.GetUnitsInPlot(pPlot) or {}
     end
     if Map.GetUnitsAt ~= nil then
-        return Map.GetUnitsAt(pPlot:GetX(), pPlot:GetY()) or {}
+        return Map.GetUnitsAt(pPlot) or {}
     end
     return {}
 end
@@ -496,7 +496,8 @@ local function StepAutoRailroadUnit(pUnit)
         end
 
         if pUnit:GetX() ~= nextPlot:GetX() or pUnit:GetY() ~= nextPlot:GetY() then
-            -- 移动失败可能是移动力不足、临时占位等原因；暂停等待，不要直接取消任务。
+            -- 移动失败可能是移动力不足、临时占位等原因；回滚已推进的步骤索引并暂停等待，不要直接取消任务。
+            pUnit:SetProperty("CGT_RR_Index", curIdx)
             UnitManager.FinishMoves(pUnit)
             ShowPausedTextOncePerTurn(playerID, pUnit, "LOC_CGT_ACTION_NEED_MOVES")
             return
@@ -679,7 +680,7 @@ function OnPlayerTurnStartComplete(playerID)
     end
 end
 
-local function HandleUnitRelocation(playerID, unitID, x, y)
+local function HandleUnitRelocation(playerID, unitID)
     local pPlayer = Players[playerID]
     if pPlayer == nil then
         return
@@ -702,12 +703,8 @@ local function HandleUnitRelocation(playerID, unitID, x, y)
     ClearRailroadJob(pUnit)
 end
 
-function OnUnitMoved(playerID, unitID, x, y, locallyVisible, stateChange)
-    HandleUnitRelocation(playerID, unitID, x, y)
-end
-
-function OnUnitTeleported(playerID, unitID, x, y)
-    HandleUnitRelocation(playerID, unitID, x, y)
+function OnUnitMoved(playerID, unitID)
+    HandleUnitRelocation(playerID, unitID)
 end
 
 -- ---------------------------------------------------------------------------
@@ -719,10 +716,7 @@ local function Initialize()
     GameEvents.CGT_TransferEngineerToCity.Add(OnTransferEngineerToCity)
 
     GameEvents.PlayerTurnStartComplete.Add(OnPlayerTurnStartComplete)
-    Events.UnitMoved.Add(OnUnitMoved)
-    if Events.UnitTeleported ~= nil then
-        Events.UnitTeleported.Add(OnUnitTeleported)
-    end
+    GameEvents.OnUnitMoved.Add(OnUnitMoved)
 end
 
 Initialize()

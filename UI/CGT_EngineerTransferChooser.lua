@@ -32,7 +32,7 @@ local function GetUnitsAtPlot(pPlot)
         return Units.GetUnitsInPlot(pPlot) or {}
     end
     if Map.GetUnitsAt ~= nil then
-        return Map.GetUnitsAt(pPlot:GetX(), pPlot:GetY()) or {}
+        return Map.GetUnitsAt(pPlot) or {}
     end
     return {}
 end

@@ -5,10 +5,29 @@
 --      from an Era ahead of the current World Era.
 --   2. Every 10 turns, grant +1 Era Score to the alive major civ(s) with the
 --      highest per-turn net Gold income and highest per-turn Faith income.
+--
+-- Multiplayer safety:
+--   Uses only deterministic synchronous GameEvents (no Events.* callbacks).
 -- ===========================================================================
 
 local CHECK_INTERVAL_TURNS = 10
 local YIELD_TIE_EPSILON = 0.001
+
+local NON_REPEATABLE_TECHS = {}
+for row in GameInfo.Technologies() do
+    if row.Repeatable ~= true and row.Repeatable ~= 1 then
+        table.insert(NON_REPEATABLE_TECHS, row.Index)
+    end
+end
+table.sort(NON_REPEATABLE_TECHS)
+
+local NON_REPEATABLE_CIVICS = {}
+for row in GameInfo.Civics() do
+    if row.Repeatable ~= true and row.Repeatable ~= 1 then
+        table.insert(NON_REPEATABLE_CIVICS, row.Index)
+    end
+end
+table.sort(NON_REPEATABLE_CIVICS)
 
 local function IsEligibleMajorPlayer(playerID)
     local pPlayer = Players[playerID]
@@ -63,19 +82,19 @@ end
 -- ---------------------------------------------------------------------------
 -- 1. Ahead-of-Era Tech / Civic Completion (+1 Era Score)
 -- ---------------------------------------------------------------------------
-function OnResearchCompleted(playerID, techIndex, bCancelled)
-    if bCancelled or not IsEligibleMajorPlayer(playerID) then
+local function EvaluateAheadOfEraCompletion(playerID, itemIndex, itemTable, propPrefix, locKey)
+    if itemIndex == nil or not IsEligibleMajorPlayer(playerID) then
         return
     end
 
-    local techInfo = GameInfo.Technologies[techIndex]
-    if techInfo == nil or techInfo.EraType == nil then
+    local itemInfo = itemTable[itemIndex]
+    if itemInfo == nil or itemInfo.EraType == nil then
         return
     end
 
-    local techEraInfo = GameInfo.Eras[techInfo.EraType]
+    local itemEraInfo = GameInfo.Eras[itemInfo.EraType]
     local pGameEras = Game.GetEras()
-    if techEraInfo == nil or pGameEras == nil then
+    if itemEraInfo == nil or pGameEras == nil then
         return
     end
 
@@ -85,62 +104,75 @@ function OnResearchCompleted(playerID, techIndex, bCancelled)
     end
     local curEraInfo = GameInfo.Eras[currentWorldEra]
     local curOrder = curEraInfo and (curEraInfo.ChronologyIndex or curEraInfo.Index) or currentWorldEra
-    local techOrder = techEraInfo.ChronologyIndex or techEraInfo.Index
-    if techOrder <= curOrder then
+    local itemOrder = itemEraInfo.ChronologyIndex or itemEraInfo.Index
+    if itemOrder <= curOrder then
         return
     end
 
     local pPlayer = Players[playerID]
-    local isRepeatable = (techInfo.Repeatable == true or techInfo.Repeatable == 1)
+    local isRepeatable = (itemInfo.Repeatable == true or itemInfo.Repeatable == 1)
     if not isRepeatable then
-        local propKey = "CGT_EraTech_" .. tostring(techIndex)
+        local propKey = propPrefix .. tostring(itemIndex)
         if pPlayer:GetProperty(propKey) == 1 then
             return
         end
         pPlayer:SetProperty(propKey, 1)
     end
 
-    AwardEraScore(playerID, 1, "LOC_CGT_WORLDTEXT_ERA_AHEAD_TECH", Locale.Lookup(techInfo.Name))
+    AwardEraScore(playerID, 1, locKey, Locale.Lookup(itemInfo.Name))
 end
 
-function OnCivicCompleted(playerID, civicIndex, bCancelled)
-    if bCancelled or not IsEligibleMajorPlayer(playerID) then
-        return
-    end
+function EvaluateTechEraScore(playerID, techIndex)
+    EvaluateAheadOfEraCompletion(
+        playerID,
+        techIndex,
+        GameInfo.Technologies,
+        "CGT_EraTech_",
+        "LOC_CGT_WORLDTEXT_ERA_AHEAD_TECH"
+    )
+end
 
-    local civicInfo = GameInfo.Civics[civicIndex]
-    if civicInfo == nil or civicInfo.EraType == nil then
-        return
-    end
+function EvaluateCivicEraScore(playerID, civicIndex)
+    EvaluateAheadOfEraCompletion(
+        playerID,
+        civicIndex,
+        GameInfo.Civics,
+        "CGT_EraCivic_",
+        "LOC_CGT_WORLDTEXT_ERA_AHEAD_CIVIC"
+    )
+end
 
-    local civicEraInfo = GameInfo.Eras[civicInfo.EraType]
-    local pGameEras = Game.GetEras()
-    if civicEraInfo == nil or pGameEras == nil then
-        return
-    end
-
-    local currentWorldEra = pGameEras:GetCurrentEra()
-    if currentWorldEra == nil then
-        return
-    end
-    local curEraInfo = GameInfo.Eras[currentWorldEra]
-    local curOrder = curEraInfo and (curEraInfo.ChronologyIndex or curEraInfo.Index) or currentWorldEra
-    local civicOrder = civicEraInfo.ChronologyIndex or civicEraInfo.Index
-    if civicOrder <= curOrder then
+-- Catch-all scan for techs/civics granted outside normal completion
+-- (e.g., Goody Huts, Great Scientists, Spies, Babylon Eurekas).
+function CheckPlayerAheadOfEraProgress(playerID)
+    if not IsEligibleMajorPlayer(playerID) then
         return
     end
 
     local pPlayer = Players[playerID]
-    local isRepeatable = (civicInfo.Repeatable == true or civicInfo.Repeatable == 1)
-    if not isRepeatable then
-        local propKey = "CGT_EraCivic_" .. tostring(civicIndex)
-        if pPlayer:GetProperty(propKey) == 1 then
-            return
+    local pTechs = pPlayer:GetTechs()
+    if pTechs ~= nil then
+        for _, techIndex in ipairs(NON_REPEATABLE_TECHS) do
+            if pTechs:HasTech(techIndex) then
+                EvaluateTechEraScore(playerID, techIndex)
+            end
         end
-        pPlayer:SetProperty(propKey, 1)
     end
 
-    AwardEraScore(playerID, 1, "LOC_CGT_WORLDTEXT_ERA_AHEAD_CIVIC", Locale.Lookup(civicInfo.Name))
+    local pCulture = pPlayer:GetCulture()
+    if pCulture ~= nil then
+        for _, civicIndex in ipairs(NON_REPEATABLE_CIVICS) do
+            if pCulture:HasCivic(civicIndex) then
+                EvaluateCivicEraScore(playerID, civicIndex)
+            end
+        end
+    end
+end
+
+function OnGameTurnEnded()
+    for _, playerID in ipairs(PlayerManager.GetAliveMajorIDs()) do
+        CheckPlayerAheadOfEraProgress(playerID)
+    end
 end
 
 -- ---------------------------------------------------------------------------
@@ -219,8 +251,11 @@ end
 -- Initialization
 -- ---------------------------------------------------------------------------
 local function Initialize()
-    Events.ResearchCompleted.Add(OnResearchCompleted)
-    Events.CivicCompleted.Add(OnCivicCompleted)
+    GameEvents.OnTechnologyResearched.Add(EvaluateTechEraScore)
+    GameEvents.OnCivicCulturevated.Add(EvaluateCivicEraScore)
+    GameEvents.PlayerTurnStartComplete.Add(CheckPlayerAheadOfEraProgress)
+    GameEvents.OnPlayerTurnEnded.Add(CheckPlayerAheadOfEraProgress)
+    GameEvents.OnGameTurnEnded.Add(OnGameTurnEnded)
     GameEvents.OnGameTurnStarted.Add(OnGameTurnStarted)
 end
 
